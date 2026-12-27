@@ -1,90 +1,125 @@
 # Sakhi
 
-Phone-first voice copilot for ASHA (frontline community health) workers in India. Built for HackTheCure 2026, Healthcare Access & Equity track.
+**A phone-first voice copilot for ASHA health workers: call a number, get a safe visit checklist, clear referral prompts, and a structured summary for the supervisor. No app.**
 
-An ASHA worker calls a real phone number, speaks her own dialect (Hinglish/Banglish code-switching supported), gets guided visit checks with red-flag escalation, dictates visit notes instead of filling paper registers, and Sakhi remembers the household on the next visit. Supervisors see structured visit summaries, red-flag referrals and pending follow-ups on a web dashboard. No app to install.
+Built for **HackTheCure 2026**, Healthcare Access & Equity track. Event context: project brief (27 Dec 2026 - 2 Jan 2027).
 
 > **Decision support for trained health workers. Not a medical device. Guidance and referral only, never diagnosis, never a dose.**
 
-Work in progress during the event window (27 Dec 2026 - 2 Jan 2027).
+## The problem
 
-## Batch 1 scope
+India has about **1.03 million ASHA workers in position** as on 30 June 2025 [S1]. The national norm is **one ASHA per 1,000 population** [S2]. An ASHA is the frontline health worker who carries household visits, danger-sign checks and follow-up into the community.
 
-Batch 1 (`feat/backend-core`) is the backend core plus the Sarvam agent configuration. Batch 2 (`feat/flows-memory`) adds the three flow definitions as data (`src/flows/flows.json`: checklists, escalation scripts, follow-up interval rules), household memory (second-visit recall, ambiguous-household one question, draft resume, conflicting-value read-back), tuned extraction prompts (`member`, `actions_advised`, `conflict_confirmed`) and a Sarvam simulated-call test suite (`agent/tests/test-suite.json`).
+That workload needs a tool that fits the job:
 
-- Express/Node + SQLite backend that Sarvam calls through hooks and API tools.
-- A deterministic red-flag rule table for 3 flows: pregnancy, child fever, BP follow-up.
-- An `agent/` folder with the exact config a human enters into the Sarvam Voice Agents console.
-- No frontend, no dashboard UI, no Sarvam console access, no outbound calls.
+- A phone is already in the worker's hand. A new app is another login, another training and another thing to install.
+- Danger-sign checks must be consistent. A missed sign can delay a referral.
+- Follow-ups and past visit facts must not depend on memory or paper notes.
 
-The Sarvam Voice Agents (Samvaad) platform runs the call loop: Saaras v4 (speech to text), `sarvam-105b-conversations` (LLM) and Bulbul (text to speech), self-hosted in India. This repo does not implement speech, TTS or call orchestration.
+Sakhi does not replace the ASHA or the PHC. It gives the worker a short, spoken checklist, a fixed red-flag check, a reminder of the last visit, and a structured record that reaches the supervisor.
+
+## What Sakhi does
+
+1. **Three visit flows as conversational checklists** (one question at a time):
+   - **Pregnancy check** (`pregnancy`): danger signs during pregnancy, with ANC follow-up.
+   - **Child fever triage** (`child_fever`): age in months first, then danger signs and fast breathing.
+   - **BP follow-up** (`bp_followup`): BP reading, danger signs, monthly follow-up.
+2. **Deterministic red-flag rules**: **32 rules** (11 pregnancy, 11 child fever, 10 BP follow-up) in `src/redflags/rules.json`. The LLM does not decide a red flag. Each rule has a source key in [SOURCES.md](SOURCES.md). A hit returns a referral script: refer to PHC now/today, tell the family, arrange transport (108 or 102) if needed, give no medicine or dose. Guidance only.
+3. **Household memory**:
+   - Call-start recall: last visit summary, last-visit key facts and pending follow-ups.
+   - `get_household_context`: household, members, history, open draft.
+   - Ambiguous worker phone: one question that lists the households. Sakhi never guesses.
+   - Conflicting dictated values: read-back question and confirmation before the note is final.
+   - Dropped call: the draft visit is kept and can be resumed on the next call.
+4. **Tuned extraction**: 10 output variables (including `member`, `actions_advised`, `conflict_confirmed`) and 19 input variables. Missing or malformed extraction stores a **pending** summary, keeps the raw transcript and payload, and never loses the call record.
+5. **Dashboard API** (no UI in this repo): today's visits with red flags, visit detail (summary, transcript, history) and follow-ups due or overdue.
+6. **Language**: English (en-IN), Hindi (hi-IN), Bengali (bn-IN), including Hinglish and Banglish code-switching. No other languages in this batch.
 
 ## Architecture
 
+```mermaid
+flowchart TD
+  W["ASHA worker on phone"] -->|"inbound call"| S["Sarvam Voice Agents (Samvaad)<br/>Saaras v4 ASR -> sarvam-105b-conversations -> Bulbul TTS<br/>inbound number, models self-hosted by Sarvam"]
+  S -->|"on-start hook: POST /hooks/call-start"| B["Sakhi backend<br/>Express + Node + SQLite"]
+  S -->|"mid-call API tools: POST /tools/... (bearer token)"| B
+  S -->|"saved webhook: POST /hooks/call-end (HMAC signed)"| B
+  B --> DB[("SQLite<br/>households, members, visits,<br/>summaries, follow_ups")]
+  D["Dashboard API consumers"] -->|"GET /api/... (optional bearer token)"| B
 ```
- ASHA worker (phone)
-        |
-        v
- +-----------------------------------------------+
- |  Sarvam Voice Agents (Samvaad), managed        |
- |  Saaras v4 ASR -> sarvam-105b-conversations    |
- |  -> Bulbul TTS. Inbound deployment on a        |
- |  Sarvam phone number.                          |
- +-----------------------------------------------+
-   |  on-start hook        |  mid-call tools        |  on-end hook / saved webhook
-   |  (before greeting)    |  (LLM calls by name)   |  (after call ends, HMAC signed)
-   v                       v                        v
- +---------------------------------------------------------------+
- |  Sakhi backend (Express + Node, SQLite)  <-- this repo         |
- |  POST /hooks/call-start                                       |
- |  POST /tools/get_household_context                            |
- |  POST /tools/check_red_flags   (fixed rule table, no LLM)     |
- |  POST /tools/save_visit_note   (draft visit mid-call)         |
- |  POST /hooks/call-end          (HMAC, idempotent)             |
- |  GET  /api/visits, /api/visits/:id, /api/follow-ups           |
- +---------------------------------------------------------------+
-        ^
-        |  JSON (frontend comes in a later batch)
-   Dashboard API
+
+Text view of the same flow:
+
 ```
+ASHA phone call
+  -> Sarvam Voice Agents (Samvaad): Saaras v4 ASR -> sarvam-105b-conversations -> Bulbul TTS
+     -> on-start hook    POST /hooks/call-start   (before the greeting)
+     -> mid-call tools   POST /tools/get_household_context
+                         POST /tools/check_red_flags
+                         POST /tools/save_visit_note
+     -> signed webhook   POST /hooks/call-end      (after the call ends)
+  -> Sakhi backend (Express + Node, SQLite, this repo)
+  -> dashboard API      GET /api/visits, /api/visits/:id, /api/follow-ups
+```
+
+### Sarvam stack named accurately
+
+Sarvam Voice Agents (Samvaad) is the call platform. It runs:
+
+- **Saaras v4** for speech to text.
+- **sarvam-105b-conversations** for reasoning (LLM).
+- **Bulbul** for text to speech.
+- The models are self-hosted by Sarvam [S11].
+
+This repo does not implement speech, TTS or call orchestration. It implements the backend that Sarvam calls, plus the exact `agent/` folder a human enters into the Sarvam console.
 
 Request flow:
 
-1. The caller dials the Sarvam inbound number. Sarvam fires the **on-start hook** `POST /hooks/call-start` with the caller phone number. The backend returns worker identity, household recall (last visit summary, pending follow-ups) or defaults for an unknown caller. Sarvam maps the response fields into input variables before the agent speaks.
-2. During the call, the LLM invokes the three **API tools** by name (`get_household_context`, `check_red_flags`, `save_visit_note`) with a bearer token. They accept the Sarvam call-context values User Identifier, Call Transcript, Interaction ID and Call Length.
-3. `check_red_flags` is deterministic: it reads `src/redflags/rules.json`, not the LLM. A hit returns an escalation instruction ("Refer to PHC now..."). It is guidance only, never a diagnosis, never a dose.
-4. `save_visit_note` stores a **draft visit** keyed by Interaction ID, so a dropped call loses nothing.
-5. After the call, Sarvam sends the **post-call payload** to `POST /hooks/call-end`. The backend verifies the HMAC signature over the raw body, rejects timestamps older than 5 minutes, and writes the visit, structured summary and follow-up to SQLite. It is idempotent on `interaction_id`. If extracted fields are missing or malformed, the summary is stored as `pending`, the raw transcript and payload are always kept, and the call record is never lost.
-6. The **dashboard API** returns today's visits (with red-flag flags), visit detail (summary + transcript + household history) and follow-ups due.
+1. The caller dials the inbound number. Sarvam fires **on-start** `POST /hooks/call-start` with the caller phone. The backend returns worker identity, household recall, pending follow-ups and any open draft visit. The response maps into input variables before the agent speaks.
+2. During the call, the LLM calls the three **API tools** by name with a bearer token.
+3. `check_red_flags` reads the fixed rule table. It returns an escalation instruction and script from `src/flows/flows.json`. No LLM is used for the decision.
+4. `save_visit_note` writes a **draft visit** keyed by Interaction ID. It detects conflicting values, asks for a read-back and resumes a dropped-call draft when asked.
+5. After the call, Sarvam sends a **signed saved webhook** to `POST /hooks/call-end`. The backend verifies the HMAC over the raw body, rejects timestamps older than 5 minutes, is idempotent on `interaction_id`, and writes the visit, summary and follow-up.
+6. The **dashboard API** returns visits and follow-ups.
 
-## Run locally (one command)
+Full contracts: [docs/specs/api.md](docs/specs/api.md), [docs/specs/data-model.md](docs/specs/data-model.md), [docs/specs/agent-config.md](docs/specs/agent-config.md).
 
-Requirements: Node.js 22.9 or newer (uses the built-in `node:sqlite` module).
+## Run locally
+
+Requirements: **Node.js 22.9 or newer** (uses the built-in `node:sqlite` module). No external database.
 
 ```bash
 npm install && npm start
 ```
 
-- SQLite schema and the 3 fictional demo households are created automatically on start (`./data/sakhi.db` by default).
-- `npm start` loads `.env` if present (`node --env-file-if-exists=.env`). Copy `.env.example` to `.env` for real values. Without `.env`, local dev placeholder tokens are used and a warning is printed.
-- Health check: `curl http://localhost:3000/health`.
-- Quick check with the demo data:
+- On start, the SQLite schema and 3 fictional demo households are created at `./data/sakhi.db` (or `DB_PATH`).
+- `npm start` loads `.env` if present (`.env.example` shows every variable). Without `.env`, local dev placeholder tokens are used and a warning is printed.
+- Health check:
   ```bash
-  curl -s -X POST http://localhost:3000/hooks/call-start -H 'content-type: application/json' -d '{"user_phone_number":"+919900000001"}'
-  curl -s http://localhost:3000/api/visits?date=today
+  curl http://localhost:3000/health
+  ```
+- Quick local checks with the seeded demo data:
+  ```bash
+  curl -s -X POST http://localhost:3000/hooks/call-start \
+    -H 'content-type: application/json' \
+    -d '{"user_phone_number":"+919900000001"}'
+  curl -s 'http://localhost:3000/api/visits?date=today'
   curl -s http://localhost:3000/api/follow-ups
   ```
+- Run the test suite:
+  ```bash
+  npm test
+  ```
 
-## Environment variables
+### Environment variables
 
-See [.env.example](.env.example). Secrets come from env only and are never committed.
+Secrets come from env only and are never committed. See [.env.example](.env.example).
 
 | Variable | Purpose |
 | --- | --- |
 | `PORT` | HTTP port (default 3000). |
 | `DB_PATH` | SQLite file path (default `./data/sakhi.db`). |
-| `SAKHI_TOOL_TOKEN` | Bearer token that the Sarvam API tools send in `Authorization: Bearer <token>`. Required in production. |
-| `SARVAM_WEBHOOK_SECRET` | Saved webhook signing secret from Sarvam (full value, including `whsec_` prefix). Required in production. |
+| `SAKHI_TOOL_TOKEN` | Bearer token that the Sarvam API tools send. Required in production. |
+| `SARVAM_WEBHOOK_SECRET` | Saved webhook signing secret from Sarvam, including the `whsec_` prefix. Required in production. |
 | `DASHBOARD_TOKEN` | Optional bearer token for `/api/*`. If unset, `/api/*` is open (local dev only). |
 | `WEBHOOK_TOLERANCE_SECONDS` | Max timestamp age for webhook deliveries (default 300). |
 
@@ -92,54 +127,59 @@ See [.env.example](.env.example). Secrets come from env only and are never commi
 
 | Method | Path | Auth | What it does |
 | --- | --- | --- | --- |
-| POST | `/hooks/call-start` | none | Sarvam on-start hook. Returns input-variable fields for known and unknown callers, including last-visit key facts, pending follow-ups, one disambiguation question for an ambiguous worker phone, and any pending draft visit. Always 200. |
-| POST | `/tools/get_household_context` | Bearer `SAKHI_TOOL_TOKEN` | Household details, members, last visit summary, pending follow-ups, open draft, and a disambiguation question when ambiguous. |
-| POST | `/tools/check_red_flags` | Bearer `SAKHI_TOOL_TOKEN` | Deterministic red-flag check for pregnancy, child fever, BP follow-up. Returns escalation instruction or clear. |
-| POST | `/tools/save_visit_note` | Bearer `SAKHI_TOOL_TOKEN` | Save/append a dictated note to a draft visit for the Interaction ID. Detects conflicting dictated values and returns a read-back question; resumes a dropped-call draft with `resume_draft_interaction_id`. |
-| POST | `/hooks/call-end` | Sarvam HMAC headers | On-end hook + post-call webhook. Verifies `Sarvam-Signature` and `Sarvam-Timestamp` over the raw body, rejects stale (>5 min) or bad signatures, idempotent on `interaction_id`, writes visit + summary + follow-up. |
-| GET | `/api/visits?date=today&red_flag=true` | optional `DASHBOARD_TOKEN` | Visits for a date (default today), with red-flag flag. |
+| POST | `/hooks/call-start` | none | Sarvam on-start hook. Returns input-variable fields for known and unknown callers, including last-visit facts, pending follow-ups, one disambiguation question for an ambiguous phone, and any pending draft visit. Always 200. |
+| POST | `/tools/get_household_context` | Bearer `SAKHI_TOOL_TOKEN` | Household, members, last visit, pending follow-ups, open draft, disambiguation question when ambiguous. |
+| POST | `/tools/check_red_flags` | Bearer `SAKHI_TOOL_TOKEN` | Deterministic red-flag check for pregnancy, child fever, BP follow-up. Returns escalation instruction, escalation script, follow-up rule and source keys. |
+| POST | `/tools/save_visit_note` | Bearer `SAKHI_TOOL_TOKEN` | Save or append a dictated note to a draft visit keyed by Interaction ID. Conflict read-back, confirmation and draft resume. |
+| POST | `/hooks/call-end` | Sarvam HMAC headers | On-end hook and post-call saved webhook. Verifies `Sarvam-Signature` and `Sarvam-Timestamp` over the raw body, rejects stale (>5 min) or bad signatures, idempotent on `interaction_id`, writes visit + summary + follow-up. |
+| GET | `/api/visits?date=today&red_flag=true` | optional `DASHBOARD_TOKEN` | Visits for a date (default today) with red-flag flags. |
 | GET | `/api/visits/:id` | optional `DASHBOARD_TOKEN` | Visit detail: summary, transcript, household, members, history, follow-ups. |
-| GET | `/api/follow-ups?due=today` | optional `DASHBOARD_TOKEN` | Pending follow-ups due on or before a date (default today), marked due or overdue. |
+| GET | `/api/follow-ups?due=today` | optional `DASHBOARD_TOKEN` | Pending follow-ups due on or before a date, marked due or overdue. |
 | GET | `/health` | none | Health check. |
 
-Full request/response contracts: [docs/specs/api.md](docs/specs/api.md). Data model: [docs/specs/data-model.md](docs/specs/data-model.md). Agent config: [docs/specs/agent-config.md](docs/specs/agent-config.md).
+### Sarvam call context accepted by the tools
 
-### Where the tools accept Sarvam call context
-
-`check_red_flags`, `save_visit_note` and `get_household_context` accept these optional fields from Sarvam call-context variables:
-
-| Field in request body | Sarvam call-context variable |
+| Request body field | Sarvam call-context variable |
 | --- | --- |
 | `user_identifier` | User Identifier (caller phone number) |
 | `call_transcript` | Call Transcript |
 | `interaction_id` | Interaction ID |
 | `call_length` | Call Length |
 
-## Data and demo seed
+## Repo map
 
-SQLite tables: `households`, `members`, `visits`, `summaries`, `follow_ups`.
-
-Three fictional demo households are seeded (each labelled `[DEMO]`, `is_demo = 1`), one per flow:
-
-| Household ID | Flow | Worker phone (demo) |
-| --- | --- | --- |
-| `hh-demo-pregnancy` | pregnancy | `+919900000001` |
-| `hh-demo-child-fever` | child_fever | `+919900000002` |
-| `hh-demo-bp` | bp_followup | `+919900000003` |
-
-Each has one seeded completed visit, summary and follow-up. All names, phone numbers and addresses are fictional. No real patient data. The webhook secret and bearer tokens are read from env only.
-
-## Agent configuration folder
-
-`agent/` contains everything a human enters into the Sarvam console:
-
-- `agent/instruction.md` and `agent/greeting.md` (persona, objective, guardrails, language rules, disclaimer).
-- `agent/variables.input.json` and `agent/variables.output.json` (names, defaults, types, extraction prompts).
-- `agent/tools/*.json` (tool schemas matching the implemented endpoints).
-- `agent/hooks.json` (on-start, on-end, saved webhook wiring).
-- `agent/knowledge-base/*.md` (NHM/ASHA guidance and red-flag rules for the 3 flows).
-- `agent/tests/test-cases.md` (manual console test cases) and `agent/tests/test-suite.json` (simulated-call suite in the Sarvam Tests API shape).
-- `agent/README.md` (step-by-step console setup).
+```
+src/
+  app.js, server.js, config.js     Express app, server start, env config
+  db.js                            SQLite schema + column migration
+  seed.js                          3 fictional [DEMO] households, visits, follow-ups
+  store.js                         call-start, drafts, conflicts, resume, extraction, call-end
+  redflags.js, redflags/rules.json 32 deterministic red-flag rules + sources
+  flows.js, flows/flows.json       checklists, escalation scripts, follow-up rules
+  webhook-signature.js             HMAC + timestamp verification
+  routes/hooks.js                  /hooks/call-start, /hooks/call-end
+  routes/tools.js                  /tools/*
+  routes/dashboard.js              /api/*
+agent/                             exact inputs for the Sarvam console
+  instruction.md, greeting.md      agent prompt and opening
+  agent.config.json                name, languages, model stack, file index
+  variables.input.json (19), variables.output.json (10)
+  tools/*.json                     API tool definitions (3)
+  hooks.json                       on-start, on-end, saved webhook wiring
+  knowledge-base/*.md              7 cited guidance docs
+  tests/test-suite.json            10 simulated-call cases in Sarvam Tests API shape
+  tests/test-cases.md              manual console checks + language checks
+  README.md                        console setup guide
+test/*.test.js                     backend + config tests (Node test runner)
+docs/
+  specs/                           API, data model, agent config contracts
+  cost-model.md                    labelled cost estimate from Sarvam pricing
+  devpost-draft.md                 submission draft (not submitted)
+  pilot-plan.md                    adoption and pilot plan
+  sarvam-console-runbook.md        human steps to unblock the real-call gate
+  video-script.md                  timed video script (<= 3:30)
+SOURCES.md                         every stat, rule and interface source
+```
 
 ## Tests
 
@@ -147,8 +187,30 @@ Each has one seeded completed visit, summary and follow-up. All names, phone num
 npm test
 ```
 
-Uses the built-in Node test runner (`node --test`). Tests cover the hooks, bearer auth on tools, red-flag triggers for all 3 flows, webhook signature/timestamp/idempotency, malformed extraction, the dashboard API and consistency between `agent/` and the implemented endpoints.
+Latest local run: **154 tests, 154 pass, 0 fail** (Node v24.22.1; run `npm test` to reproduce). Tests cover hooks, bearer auth, red-flag triggers for all 3 flows, webhook signature/timestamp/idempotency, malformed extraction, household memory, draft resume, conflicts, the dashboard API, flow/follow-up rules, agent-config consistency and knowledge-base citations.
+
+## Status: what is proven, what is not
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| Backend behavior (hooks, tools, rules, memory, extraction, dashboard API) | **Proven locally** | `npm test`: 154/154 pass |
+| Local server starts and demo endpoints respond | **Proven locally** | `npm start` + `/health` + seeded demo calls |
+| Cost model arithmetic | **Estimate** | Official Sarvam pricing page, checked 27 Dec 2026 [S20] |
+| Real Sarvam phone call end to end | **Not proven** | Needs console setup. See [docs/sarvam-console-runbook.md](docs/sarvam-console-runbook.md) |
+| Sarvam simulated-call suite run and AI-judge grades | **Not proven** | Suite file exists; not yet run on the Sarvam platform |
+| Extraction quality on real speech | **Not proven** | Parser/validation is tested; real ASR + LLM output is untested |
+| Field use with ASHA workers | **Not proven** | No pilot, no testimonials, no usage statistics |
+| Dashboard UI | **Out of scope in this batch** | API only |
+
+No public deployment. No real patient data. All demo households are fictional and labelled `[DEMO]`.
+
+## HackTheCure context
+
+- Event: HackTheCure 2026, Healthcare Access & Equity track (event window 27 Dec 2026 - 2 Jan 2027, from the project brief).
+- This is a work in progress during the event window.
+- Batch history: Batch 1 backend core and agent config (`feat/backend-core`, `26a9c51`); Batch 2 flows, household memory, tuned extraction and simulated-call suite (`feat/flows-memory`, `98e656a`); Batch 4a submission docs (`feat/submission-package`, docs only).
+- Not merged to `main`. Not deployed publicly. Nothing submitted externally.
 
 ## Disclaimer
 
-Sakhi is decision support for trained ASHA workers. It is not a medical device and it does not diagnose. It gives guidance and referral prompts only, and never a medicine name or dose. A red flag means refer to PHC. In an emergency, call 108 or 102 for ambulance transport. All sources for health rules and statistics are in [SOURCES.md](SOURCES.md).
+Sakhi is decision support for trained ASHA workers. **It is not a medical device and it does not diagnose.** It gives guidance and referral prompts only, and never a medicine name or dose. A red flag means refer to PHC. In an emergency, call 108 or 102 for ambulance transport [S8]. Health rules and statistics are cited in [SOURCES.md](SOURCES.md).

@@ -1,6 +1,6 @@
 # SOURCES
 
-Every health rule, threshold and statistic used in this repo is listed here. Rules in `src/redflags/rules.json` and the agent knowledge base point to these keys. No number is invented.
+Every health rule, threshold and statistic used in this repo, README, Devpost draft and cost model is listed here. Rules in `src/redflags/rules.json` and the agent knowledge base point to these keys. No number is invented. Project counts (tests, variables, rules, files) are listed in "Project facts" at the end and can be checked from the repo.
 
 ## ASHA workforce and role
 
@@ -118,7 +118,7 @@ For every flow, the urgent and refer escalation scripts (refer to PHC now/today,
 
 ## Sarvam Voice Agents documentation (interfaces)
 
-- **[S11]** Sarvam Voice Agents: platform overview (Saaras v4 ASR, sarvam-105b-conversations LLM, Bulbul TTS, self-hosted in India).
+- **[S11]** Sarvam Voice Agents: platform overview (Saaras v4 ASR, sarvam-105b-conversations LLM, Bulbul TTS; every model in the stack is self-hosted by Sarvam).
   <https://docs.sarvam.ai/voice-agents>
 - **[S12]** On-Start & On-End Hooks (response template mapping into input variables, on-end push of outcome variables).
   <https://docs.sarvam.ai/voice-agents/build/on-start-on-end-hooks>
@@ -142,6 +142,71 @@ For every flow, the urgent and refer escalation scripts (refer to PHC now/today,
   <https://docs.sarvam.ai/voice-agents/build/variables-personalization>
   <https://docs.sarvam.ai/voice-agents/build/tools>
   <https://docs.sarvam.ai/voice-agents/build/tools/https-tool>
+
+## Sarvam Voice Agents: pricing, deployments, hooks, tests (Batch 4a)
+
+Checked on **27 December 2026** against the official Sarvam AI docs at `docs.sarvam.ai`. Prices can change; recheck before budgeting.
+
+- **[S20]** Sarvam Voice Agents pricing: pay-as-you-go ₹3.50/min; Pro ₹3.25/min (₹9,999 minimum); Growth ₹3.15/min (₹49,999 minimum); Business ₹3.00/min (₹1,99,999 minimum); Enterprise custom from 2 lakh minutes/month. A minute is one 60-second pulse; each call rounds up to whole pulses. Telephony (Sarvam Vobiz) ₹0.20 per 30-second pulse, rounded up; phone number rental ₹59 per number per 30 days (11, 79, 80 series); simulated test run ₹2 per run; prices exclude GST; the per-minute rate includes the platform and models; only connected calls are charged; rented numbers renew every 30 days and are released if credits cannot cover renewal.
+  <https://docs.sarvam.ai/voice-agents/pricing>
+  - Used by `docs/cost-model.md` and the cost statement in `docs/devpost-draft.md`.
+- **[S21]** Rent a phone number from Sarvam: Deploy -> Phone Numbers -> Add Connection -> Rent from Sarvam; Individual/Corporate + email; KYC required; rent from the catalog; numbers rent for 30 calendar days and auto-renew; price depends on the number and is shown in the catalog; landline numbers starting 080 or 079 need a dialling prefix.
+  <https://docs.sarvam.ai/voice-agents/deploy/telephony/rent-from-sarvam>
+  - Used by `docs/sarvam-console-runbook.md` Section 9 and `docs/cost-model.md`.
+- **[S22]** Answer inbound calls (inbound deployment): Deploy -> Inbounds -> Create Inbound with Agent (agent + committed version), Connections, Phone numbers, Name; Availability (timezone defaults to Asia/Kolkata, allowed days, calls allowed between defaults to 09:00-18:00); Review & deploy; agent is locked after creation; version, schedule and webhook can be edited while active or paused; place a real test call after going live; deployment detail shows schedule and webhook; delivery records and retries up to 200 attempts.
+  <https://docs.sarvam.ai/voice-agents/deploy/inbounds>
+  - Used by the runbook Sections 9-12.
+- **[S23]** Saved webhooks: Settings -> Webhooks -> Add webhook (name, HTTPS callback URL, optional headers) -> Create; signing secret is shown only once; at most 5 webhooks per workspace; deliveries carry `Sarvam-Signature` and `Sarvam-Timestamp`; verify HMAC-SHA256 of `{timestamp}.{raw body}` with the full signing secret including `whsec_`; pick the saved webhook in the inbound line.
+  <https://docs.sarvam.ai/voice-agents/settings/webhooks>
+  - Used by the runbook Sections 6-10 and README interfaces.
+- **[S24]** Webhook configs overview and inbound deployment webhook payload: a stored webhook config (`webhook_id`) makes deployment deliveries signed; an inline `url` is not signed; `Sarvam-Signature: sha256=<hex>` and `Sarvam-Timestamp` (Unix seconds); recompute HMAC over the raw body; reject timestamps older than five minutes; payload fields `app_id`, `app_version`, `deployment_id`, `interaction_id`, `user_phone_number`, `agent_phone_number`, `duration`, `final_agent_variables`, `output_agent_variables`, `start_datetime`, `end_datetime`, `interaction_transcript`, `metadata`; retry up to 200 attempts.
+  <https://docs.sarvam.ai/voice-agents/api/webhook-configs/overview>
+  <https://docs.sarvam.ai/api-reference/deployments/webhooks/webhook-payload>
+  - Used by the runbook Sections 0, 6, 9-11.
+- **[S25]** Secrets: use Settings -> Secrets for tool and webhook credentials; reference secrets from tool configs instead of pasting raw credentials.
+  <https://docs.sarvam.ai/voice-agents/settings/secrets>
+  - Used by the runbook Section 4.
+- **[S26]** Knowledge base: create a named KB with description and files (PDF, DOCX/DOC, CSV/TSV, TXT, MD); upload at a workspace level; wait for async processing; attach from the agent's Settings -> Knowledge bases; attaching automatically adds the KB query tool; KBs are for reference content, not personal account data; the description drives retrieval.
+  <https://docs.sarvam.ai/voice-agents/build/knowledge-base>
+  - Used by the runbook Section 5 and `agent/knowledge-base/`.
+- **[S27]** Tests in the console: Tests tab under Build; add a test case with name, user scenario and expected behaviors; run all tests or one; choose 1, 2, 3 or 5 runs per test case; a test passes only when every expected behavior passes; results show transcript and per-behavior Pass/Fail with a reason; simulated runs cost credits.
+  <https://docs.sarvam.ai/voice-agents/build/tests>
+  <https://docs.sarvam.ai/voice-agents/build/tests/write-test-cases>
+  <https://docs.sarvam.ai/voice-agents/build/tests/run-tests>
+  - Used by the runbook Section 8, `agent/tests/test-suite.json` and `docs/cost-model.md`.
+- **[S28]** Tests API: base URL `https://apps.sarvam.ai/api/evals/v1/{org_id}/{workspace_id}/test-suites`; `X-API-Key` auth; create a suite with `name`, `description`, `app_id` (optional), `variables`, `global_guardrails` (at most 20, each up to 500 characters), `test_cases` (at most 200; each with `name`, `category`, `user_scenario`, `expected_behaviors` [{ `name`, `description` }], `variable_overrides`, `max_turns` default 50); add a test case; create a variable mapping `{app_id, app_version, variable_mapping}` where keys are agent variable names and values are suite variable names; run a suite with `{app_id, app_version, frequency, run_name, on_end_eval}` returning 202 with `run_id`; poll every 30-60 seconds; rate limits 60 requests/min per key, 10 suite runs per 5 minutes per org; 402 when out of credits.
+  <https://docs.sarvam.ai/voice-agents/api/tests/overview>
+  <https://docs.sarvam.ai/voice-agents/api/tests/create>
+  <https://docs.sarvam.ai/voice-agents/api/tests/test-cases/add>
+  <https://docs.sarvam.ai/voice-agents/api/tests/mappings/create>
+  <https://docs.sarvam.ai/voice-agents/api/tests/runs/run-suite>
+  <https://docs.sarvam.ai/voice-agents/api/tests/best-practices>
+  - Used by the runbook Section 8 and `agent/tests/test-suite.json`.
+- **[S29]** Agent versioning: draft -> committed -> deployed; save a new version, test it, deploy a tested version; roll back to a previous committed version; do not deploy an untested version.
+  <https://docs.sarvam.ai/voice-agents/build/agent/versioning>
+  - Used by the runbook Section 8-9.
+- **[S30]** Prompt (greeting and instructions): the instruction has Greeting and Instructions sections (Persona, Objective, Context, Guardrails, Steps/workflow); write short speakable sentences and say how to handle numbers, dates and code-mixing.
+  <https://docs.sarvam.ai/voice-agents/build/system-prompt>
+  - Used by the runbook Section 2 and `agent/instruction.md`.
+
+## Project facts and brief context (not external health statistics)
+
+These are facts about this repo and the event brief, not external claims. They are listed so every number in README and the Devpost draft has a checkable source.
+
+| Fact | Value | How to check |
+| --- | --- | --- |
+| Visit flows | 3 (`pregnancy`, `child_fever`, `bp_followup`) | `src/flows/flows.json`, `src/redflags/rules.json` |
+| Deterministic red-flag rules | 32 (pregnancy 11, child fever 11, BP follow-up 10) | rule-to-source table above; `src/redflags/rules.json` |
+| Backend tests | 154 tests, 154 pass, 0 fail (latest local run, Node v24.22.1) | `npm test` |
+| Agent input variables | 19 | `agent/variables.input.json` |
+| Agent output variables | 10 | `agent/variables.output.json` |
+| API tools | 3 (`get_household_context`, `check_red_flags`, `save_visit_note`) | `agent/tools/*.json`, `src/routes/tools.js` |
+| Knowledge-base docs | 7 | `agent/knowledge-base/*.md` |
+| Simulated-call suite cases | 10 cases, 5 global guardrails | `agent/tests/test-suite.json` |
+| Demo households | 3 fictional `[DEMO]` households | `src/seed.js` |
+| Team/event context | HackTheCure 2026, Healthcare Access & Equity track; event window 27 Dec 2026 - 2 Jan 2027 | project brief (not an external source) |
+| Cost estimate | 3-minute call: ₹11.70 variable (₹10.50 agent + ₹1.20 telephony), ₹14.65 loaded with a dedicated number at 20 calls/month; 20 visits/month per ASHA: ₹293 dedicated / ₹239.90 shared by 10; all excluding GST, estimate | arithmetic in `docs/cost-model.md` using [S20] |
+| Proven vs unproven | Local backend tests and local server: proven. Real Sarvam call, Sarvam simulated-suite run, real-speech extraction quality, field use: not proven | README status table; project history |
 
 ## Note on the ">1.04M ASHAs" claim in the task brief
 
