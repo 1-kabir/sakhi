@@ -1,6 +1,7 @@
 'use strict';
 
-const { resolveFlow, checkRedFlags, getRuleIds } = require('./redflags');
+const { resolveFlow, checkRedFlags, getRuleIds, normalizeObservations } = require('./redflags');
+const { getFollowUpRule } = require('./flows');
 
 function normalizePhone(value) {
   if (value === null || value === undefined) return null;
@@ -73,6 +74,51 @@ function resolveHousehold(db, { householdId, phone, name } = {}) {
   return { household: null, ambiguousWorkerHouseholds: [] };
 }
 
+function summarizeDraftRow(row, now = new Date()) {
+  const draft = safeJsonParse(row.draft_notes, {}) || {};
+  const notes = Array.isArray(draft.notes) ? draft.notes : [];
+  const texts = notes.map((n) => (n && typeof n.text === 'string' ? n.text.trim() : '')).filter(Boolean);
+  const joined = texts.join(' | ');
+  const conflicts = Array.isArray(draft.conflicts) ? draft.conflicts : [];
+  const unresolved = conflicts.filter((c) => !c.resolved);
+  return {
+    interaction_id: row.interaction_id,
+    household_id: row.household_id,
+    case_type: row.case_type,
+    saved_at: draft.last_saved_at || (notes.length ? notes[notes.length - 1].saved_at : null) || now.toISOString(),
+    notes_count: notes.length,
+    notes_summary: joined.length > 280 ? `${joined.slice(0, 277)}...` : joined,
+    observations: draft.observations ?? null,
+    unresolved_conflicts: unresolved.flatMap((c) => (c.fields || []).map((f) => ({ field: f.field, previous: f.previous, latest: f.latest }))),
+  };
+}
+
+/** Latest draft visit that was not yet resumed or completed. */
+function getOpenDraft(db, { householdId = null, workerPhone = null, excludeInteractionId = null, now = new Date() } = {}) {
+  let rows = [];
+  if (householdId) {
+    rows = db.prepare("SELECT * FROM visits WHERE status = 'draft' AND household_id = ? ORDER BY COALESCE(updated_at, created_at) DESC, id DESC").all(householdId);
+  } else if (workerPhone) {
+    rows = db
+      .prepare("SELECT * FROM visits WHERE status = 'draft' AND (worker_phone = ? OR user_phone_number = ?) ORDER BY COALESCE(updated_at, created_at) DESC, id DESC")
+      .all(workerPhone, workerPhone);
+  }
+  for (const row of rows) {
+    if (excludeInteractionId && row.interaction_id === excludeInteractionId) continue;
+    const draft = safeJsonParse(row.draft_notes, {}) || {};
+    if (draft.resumed_by) continue;
+    return summarizeDraftRow(row, now);
+  }
+  return null;
+}
+
+function buildLastVisitKeyFacts(lastVisit) {
+  if (!lastVisit) return '';
+  const flags = Array.isArray(lastVisit.red_flags_hit) && lastVisit.red_flags_hit.length ? lastVisit.red_flags_hit.join(', ') : 'none';
+  const date = lastVisit.started_at ? String(lastVisit.started_at).slice(0, 10) : 'unknown date';
+  return `${date}: ${lastVisit.summary_text || 'no summary'} | Red flags: ${flags} | Disposition: ${lastVisit.disposition || 'unknown'} | Follow-up: ${lastVisit.follow_up_date || 'none'}`;
+}
+
 function buildHouseholdContext(db, household, now = new Date()) {
   const members = db
     .prepare('SELECT id, household_id, name, relation, age_years, sex, is_pregnant, notes FROM members WHERE household_id = ? ORDER BY id')
@@ -130,8 +176,10 @@ function buildHouseholdContext(db, household, now = new Date()) {
     members,
     last_visit: lastVisit,
     last_visit_summary: lastVisit ? lastVisit.summary_text : null,
+    last_visit_key_facts: buildLastVisitKeyFacts(lastVisit),
     pending_follow_ups: pendingFollowUps,
     recent_visits: mappedVisits.slice(0, 3),
+    open_draft: getOpenDraft(db, { householdId: household.id, now }),
   };
 }
 
@@ -142,11 +190,17 @@ function buildCallStartResponse(db, body = {}, now = new Date()) {
     source.user_phone_number ?? source.caller_phone_number ?? source.phone ?? source['User Identifier'] ?? source.user_identifier ?? source.from ?? null;
   const phone = normalizePhone(rawPhone);
   const worker = getWorkerByPhone(db, phone);
+  const rawInteractionId = source.interaction_id ?? source['Interaction ID'] ?? null;
+  const interactionId = typeof rawInteractionId === 'string' ? rawInteractionId.trim() : '';
 
   let household = getHouseholdRow(db, source.household_id);
   if (!household && worker.households.length === 1) {
     household = getHouseholdRow(db, worker.households[0].id);
   }
+  const ambiguousHouseholds = !household && worker.households.length > 1 ? worker.households : [];
+  const disambiguationQuestion = ambiguousHouseholds.length
+    ? `This number has ${ambiguousHouseholds.length} households on file: ${ambiguousHouseholds.map((h) => h.name).join('; ')}. Which household are you visiting today?`
+    : '';
 
   const householdCtx = household ? buildHouseholdContext(db, household, now) : null;
 
@@ -170,9 +224,22 @@ function buildCallStartResponse(db, body = {}, now = new Date()) {
     ? pendingList.map((f) => `${f.due_date}${f.household_name && !householdCtx ? ` (${f.household_name})` : ''}: ${f.reason || 'follow-up'}`).join('; ')
     : 'none';
 
+  // Key facts from the last completed visit (spoken recall for a second visit).
+  const keyFacts = householdCtx ? householdCtx.last_visit_key_facts || '' : '';
+
+  // Draft visit from an earlier dropped call, resumable on this call.
+  let draft = null;
+  if (householdCtx) draft = getOpenDraft(db, { householdId: household.id, excludeInteractionId: interactionId, now });
+  else if (phone && worker.known) draft = getOpenDraft(db, { workerPhone: phone, excludeInteractionId: interactionId, now });
+
   let recallContext;
   if (worker.known && householdCtx) {
-    recallContext = `${worker.name} is a registered ASHA worker. Household on file: ${householdCtx.household.name}. Last visit: ${householdCtx.last_visit_summary || 'no completed visit yet'}. Pending follow-ups: ${pendingStr}.`;
+    recallContext = `${worker.name} is a registered ASHA worker. Household on file: ${householdCtx.household.name}. Last visit: ${householdCtx.last_visit_summary || 'no completed visit yet'}. Key facts: ${keyFacts || 'none'}. Pending follow-ups: ${pendingStr}.`;
+    if (draft) {
+      recallContext += ` Draft visit from an earlier call is pending: ${draft.notes_summary || 'no note text'}. Ask one question: should we continue that draft visit?`;
+    }
+  } else if (worker.known && ambiguousHouseholds.length > 0) {
+    recallContext = `${worker.name} is a registered ASHA worker with more than one household on file: ${ambiguousHouseholds.map((h) => h.name).join('; ')}. Ask one question: which household she is visiting today. Do not guess. Pending follow-ups: ${pendingStr}.`;
   } else if (worker.known && !householdCtx) {
     recallContext = `${worker.name} is a registered ASHA worker with ${worker.households.length} households on file (${worker.households.map((h) => h.id).join(', ')}). Ask which household she is visiting today. Pending follow-ups: ${pendingStr}.`;
   } else {
@@ -192,7 +259,13 @@ function buildCallStartResponse(db, body = {}, now = new Date()) {
     household_address: householdCtx ? householdCtx.household.address || '' : '',
     last_visit_date: householdCtx && householdCtx.last_visit ? householdCtx.last_visit.started_at || '' : '',
     last_visit_summary: householdCtx ? householdCtx.last_visit_summary || '' : '',
+    last_visit_key_facts: keyFacts,
     pending_follow_ups: pendingStr,
+    disambiguation_question: disambiguationQuestion,
+    draft_visit_pending: draft ? 'yes' : 'no',
+    draft_interaction_id: draft ? draft.interaction_id : '',
+    draft_notes_summary: draft ? draft.notes_summary : '',
+    draft_saved_at: draft ? draft.saved_at || '' : '',
     recall_context: recallContext,
   };
 }
@@ -201,14 +274,98 @@ function buildCallStartResponse(db, body = {}, now = new Date()) {
 // save_visit_note (mid-call draft)
 // ---------------------------------------------------------------------------
 
-function recordDraftNote(db, { interactionId, phone, householdId, caseType, notes, observations, callTranscript, callLength, now = new Date() }) {
+function formatConflictValue(value) {
+  if (value === true) return 'yes';
+  if (value === false) return 'no';
+  return String(value);
+}
+
+/** Fields answered in both observations with different values (normalized). */
+function findConflictingFields(previous, next) {
+  const a = normalizeObservations(previous);
+  const b = normalizeObservations(next);
+  if (!a || !b) return [];
+  const conflicts = [];
+  for (const key of Object.keys(b)) {
+    if (!(key in a)) continue;
+    const av = a[key];
+    const bv = b[key];
+    if (av === undefined || av === null || av === '') continue;
+    if (bv === undefined || bv === null || bv === '') continue;
+    if (av !== bv) conflicts.push({ field: key, previous: av, latest: bv });
+  }
+  return conflicts;
+}
+
+function recordDraftNote(db, {
+  interactionId,
+  phone,
+  householdId,
+  caseType,
+  notes,
+  observations,
+  callTranscript,
+  callLength,
+  resumeFromInteractionId = null,
+  confirmConflict = false,
+  now = new Date(),
+}) {
   const generated = !interactionId;
   const iid = interactionId || `draft-${now.getTime()}-${Math.random().toString(36).slice(2, 10)}`;
   const normPhone = normalizePhone(phone);
-  const { household } = resolveHousehold(db, { householdId, phone: normPhone });
+  let { household } = resolveHousehold(db, { householdId, phone: normPhone });
   const flowKey = resolveFlow(caseType);
-  const storedCaseType = flowKey || (typeof caseType === 'string' && caseType.trim() ? caseType.trim() : null);
+  let storedCaseType = flowKey || (typeof caseType === 'string' && caseType.trim() ? caseType.trim() : null);
   const savedAt = now.toISOString();
+
+  let existing = db.prepare('SELECT * FROM visits WHERE interaction_id = ?').get(iid);
+  let resumedFrom = null;
+
+  // Resume a dropped-call draft: copy it into this call's visit and mark the old draft as resumed.
+  const resumeId =
+    typeof resumeFromInteractionId === 'string' && resumeFromInteractionId.trim() && resumeFromInteractionId.trim() !== iid
+      ? resumeFromInteractionId.trim()
+      : null;
+  if (!existing && resumeId) {
+    const source = db.prepare('SELECT * FROM visits WHERE interaction_id = ?').get(resumeId);
+    if (source && source.status === 'draft') {
+      const sourceDraft = safeJsonParse(source.draft_notes, {}) || {};
+      if (!sourceDraft.resumed_by) {
+        if (!household && source.household_id) household = getHouseholdRow(db, source.household_id);
+        if (!storedCaseType) storedCaseType = source.case_type || null;
+        const seededDraft = {
+          notes: Array.isArray(sourceDraft.notes) ? sourceDraft.notes : [],
+          observations: sourceDraft.observations ?? null,
+          call_transcript: sourceDraft.call_transcript ?? null,
+          call_length: sourceDraft.call_length ?? null,
+          last_saved_at: savedAt,
+          resumed_from: source.interaction_id,
+          conflicts: Array.isArray(sourceDraft.conflicts) ? sourceDraft.conflicts.map((c) => ({ ...c })) : [],
+        };
+        const info = db
+          .prepare(
+            `INSERT INTO visits
+              (interaction_id, household_id, worker_phone, worker_name, user_phone_number, case_type, status, source, raw_transcript, draft_notes)
+             VALUES (?, ?, ?, ?, ?, ?, 'draft', 'tool_draft', ?, ?)`
+          )
+          .run(
+            iid,
+            household ? household.id : null,
+            normPhone || source.worker_phone || null,
+            household ? household.worker_name : source.worker_name || null,
+            normPhone || source.user_phone_number || null,
+            storedCaseType,
+            source.raw_transcript || (sourceDraft.call_transcript ? JSON.stringify(sourceDraft.call_transcript) : null),
+            JSON.stringify(seededDraft)
+          );
+        const oldDraft = { ...sourceDraft, resumed_by: iid, resumed_at: savedAt };
+        db.prepare("UPDATE visits SET draft_notes = ?, updated_at = datetime('now') WHERE id = ?").run(JSON.stringify(oldDraft), source.id);
+        existing = db.prepare('SELECT * FROM visits WHERE id = ?').get(Number(info.lastInsertRowid));
+        resumedFrom = source.interaction_id;
+      }
+    }
+  }
+
   const noteEntry = {
     text: typeof notes === 'string' ? notes : notes === undefined || notes === null ? '' : JSON.stringify(notes),
     observations: observations === undefined ? null : observations,
@@ -216,10 +373,51 @@ function recordDraftNote(db, { interactionId, phone, householdId, caseType, note
     saved_at: savedAt,
   };
 
-  const existing = db.prepare('SELECT * FROM visits WHERE interaction_id = ?').get(iid);
-  let visitId;
-  let noteCount = 1;
+  const existingDraft = existing ? safeJsonParse(existing.draft_notes, {}) || {} : {};
+  const notesArr = Array.isArray(existingDraft.notes) ? [...existingDraft.notes] : [];
+  const prevObs = existingDraft.observations ?? null;
+  const conflictsDetected = observations !== undefined && observations !== null ? findConflictingFields(prevObs, observations) : [];
+  const conflicts = Array.isArray(existingDraft.conflicts) ? existingDraft.conflicts.map((c) => ({ ...c })) : [];
+  const prevNorm = normalizeObservations(prevObs);
+  const newNorm = observations !== undefined && observations !== null ? normalizeObservations(observations) : null;
+  const mergedObs = newNorm ? { ...(prevNorm || {}), ...newNorm } : prevObs;
+  let conflictResolved = false;
 
+  if (conflictsDetected.length > 0) {
+    if (confirmConflict === true) {
+      for (const c of conflicts) {
+        if (!c.resolved) {
+          c.resolved = true;
+          c.resolved_at = savedAt;
+        }
+      }
+      conflictResolved = true;
+    } else {
+      conflicts.push({ fields: conflictsDetected, resolved: false, saved_at: savedAt });
+    }
+  } else if (confirmConflict === true && conflicts.some((c) => !c.resolved)) {
+    for (const c of conflicts) {
+      if (!c.resolved) {
+        c.resolved = true;
+        c.resolved_at = savedAt;
+      }
+    }
+    conflictResolved = true;
+  }
+
+  notesArr.push(noteEntry);
+  const mergedDraft = {
+    ...existingDraft,
+    notes: notesArr,
+    observations: mergedObs,
+    call_transcript: callTranscript !== undefined ? callTranscript : existingDraft.call_transcript,
+    call_length: callLength !== undefined ? callLength : existingDraft.call_length,
+    last_saved_at: savedAt,
+    conflicts,
+  };
+  if (resumedFrom) mergedDraft.resumed_from = resumedFrom;
+
+  let visitId;
   if (!existing) {
     const info = db
       .prepare(
@@ -235,43 +433,58 @@ function recordDraftNote(db, { interactionId, phone, householdId, caseType, note
         normPhone,
         storedCaseType,
         callTranscript === undefined ? null : JSON.stringify(callTranscript),
-        JSON.stringify({ notes: [noteEntry] })
+        JSON.stringify(mergedDraft)
       );
     visitId = Number(info.lastInsertRowid);
   } else {
     visitId = existing.id;
-    const existingDraft = safeJsonParse(existing.draft_notes, {}) || {};
-    const notesArr = Array.isArray(existingDraft.notes) ? existingDraft.notes : [];
-    notesArr.push(noteEntry);
-    noteCount = notesArr.length;
-    const mergedDraft = {
-      ...existingDraft,
-      notes: notesArr,
-      observations: observations !== undefined ? observations : existingDraft.observations,
-      call_transcript: callTranscript !== undefined ? callTranscript : existingDraft.call_transcript,
-      call_length: callLength !== undefined ? callLength : existingDraft.call_length,
-      last_saved_at: savedAt,
-    };
     db.prepare(
       `UPDATE visits SET
          household_id = COALESCE(?, household_id),
+         worker_phone = COALESCE(?, worker_phone),
+         worker_name = COALESCE(?, worker_name),
+         user_phone_number = COALESCE(?, user_phone_number),
          case_type = COALESCE(?, case_type),
          draft_notes = ?,
          raw_transcript = COALESCE(?, raw_transcript),
          updated_at = datetime('now')
        WHERE id = ?`
-    ).run(household ? household.id : null, storedCaseType, JSON.stringify(mergedDraft), callTranscript !== undefined ? JSON.stringify(callTranscript) : null, visitId);
+    ).run(
+      household ? household.id : null,
+      normPhone,
+      household ? household.worker_name : null,
+      normPhone,
+      storedCaseType,
+      JSON.stringify(mergedDraft),
+      callTranscript !== undefined ? JSON.stringify(callTranscript) : null,
+      visitId
+    );
   }
 
   const after = db.prepare('SELECT status FROM visits WHERE id = ?').get(visitId);
+  const unresolvedFields = conflicts.filter((c) => !c.resolved).flatMap((c) => (c.fields || []).map((f) => f.field));
+  const conflict = conflictsDetected.length > 0 && confirmConflict !== true;
+  const confirmationQuestion = conflict
+    ? `Please read this back to the worker and confirm. ${conflictsDetected
+        .map((c) => `For ${c.field}, earlier you said ${formatConflictValue(c.previous)}, now you said ${formatConflictValue(c.latest)}`)
+        .join('; ')}. Which is correct?`
+    : '';
   return {
     visit_id: visitId,
     interaction_id: iid,
     household_id: household ? household.id : null,
     case_type: storedCaseType,
     visit_status: after.status,
-    notes_saved: noteCount,
+    notes_saved: notesArr.length,
     generated_interaction_id: generated,
+    resumed_from: resumedFrom,
+    conflict,
+    conflict_fields: conflictsDetected.map((c) => c.field),
+    conflict_details: conflictsDetected,
+    needs_confirmation: conflict,
+    confirmation_question: confirmationQuestion,
+    conflict_resolved: conflictResolved,
+    unresolved_conflict_fields: unresolvedFields,
   };
 }
 
@@ -419,6 +632,37 @@ function parseExtraction(mergedVars) {
   const householdIdRaw = pickVar(v, ['household_id']);
   const householdId = householdIdRaw ? String(householdIdRaw).trim() : null;
 
+  // Optional structured fields added in Batch 2. Missing is fine; malformed is a pending issue.
+  let memberName = null;
+  const rawMember = pickVar(v, ['member', 'member_name']);
+  if (rawMember !== null) {
+    if (typeof rawMember === 'string') memberName = rawMember.trim() || null;
+    else issues.push('member_invalid');
+  }
+
+  let actionsAdvised = null;
+  const rawActions = pickVar(v, ['actions_advised', 'actions']);
+  if (rawActions !== null) {
+    if (Array.isArray(rawActions)) {
+      const parts = rawActions.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim());
+      if (parts.length) actionsAdvised = parts.join('; ');
+      else issues.push('actions_advised_malformed');
+    } else if (typeof rawActions === 'string') {
+      actionsAdvised = rawActions.trim() || null;
+    } else {
+      issues.push('actions_advised_malformed');
+    }
+  }
+
+  const rawConflictConfirmed = pickVar(v, ['conflict_confirmed', 'conflict_resolved']);
+  let conflictConfirmed = false;
+  if (rawConflictConfirmed !== null) {
+    if (rawConflictConfirmed === true) conflictConfirmed = true;
+    else if (typeof rawConflictConfirmed === 'string') {
+      conflictConfirmed = ['yes', 'true', 'haan', '1', 'y'].includes(rawConflictConfirmed.trim().toLowerCase());
+    }
+  }
+
   return {
     issues,
     flowKey,
@@ -427,6 +671,9 @@ function parseExtraction(mergedVars) {
     disposition,
     followUpDate,
     summaryText,
+    memberName,
+    actionsAdvised,
+    conflictConfirmed,
     redFlagsHit,
     householdId,
     engineResult,
@@ -468,6 +715,11 @@ function recordCallEnd(db, { payload, now = new Date() }) {
   const transcript = Array.isArray(payload.interaction_transcript) ? payload.interaction_transcript : null;
   const issues = [...extraction.issues];
   if (!transcript) issues.push('transcript_missing');
+  if (existing && existing.draft_notes) {
+    const draft = safeJsonParse(existing.draft_notes, {}) || {};
+    const unresolvedConflicts = Array.isArray(draft.conflicts) ? draft.conflicts.filter((c) => !c.resolved) : [];
+    if (unresolvedConflicts.length > 0 && !extraction.conflictConfirmed) issues.push('conflict_unconfirmed');
+  }
 
   const pending = issues.length > 0;
   const summaryStatus = pending ? 'pending' : 'final';
@@ -539,7 +791,7 @@ function recordCallEnd(db, { payload, now = new Date() }) {
       db.prepare(
         `UPDATE summaries SET
            household_id = ?, case_type = ?, summary_text = ?, observations = ?, red_flags_hit = ?,
-           disposition = ?, follow_up_date = ?, status = ?, pending_reason = ?, updated_at = datetime('now')
+           disposition = ?, follow_up_date = ?, member_name = ?, actions_advised = ?, status = ?, pending_reason = ?, updated_at = datetime('now')
          WHERE visit_id = ?`
       ).run(
         household ? household.id : null,
@@ -549,6 +801,8 @@ function recordCallEnd(db, { payload, now = new Date() }) {
         JSON.stringify(extraction.redFlagsHit),
         extraction.disposition,
         extraction.followUpDate,
+        extraction.memberName,
+        extraction.actionsAdvised,
         summaryStatus,
         pendingReason,
         visitId
@@ -556,8 +810,8 @@ function recordCallEnd(db, { payload, now = new Date() }) {
     } else {
       db.prepare(
         `INSERT INTO summaries
-          (visit_id, household_id, case_type, summary_text, observations, red_flags_hit, disposition, follow_up_date, status, pending_reason)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          (visit_id, household_id, case_type, summary_text, observations, red_flags_hit, disposition, follow_up_date, member_name, actions_advised, status, pending_reason)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).run(
         visitId,
         household ? household.id : null,
@@ -567,6 +821,8 @@ function recordCallEnd(db, { payload, now = new Date() }) {
         JSON.stringify(extraction.redFlagsHit),
         extraction.disposition,
         extraction.followUpDate,
+        extraction.memberName,
+        extraction.actionsAdvised,
         summaryStatus,
         pendingReason
       );
@@ -582,6 +838,14 @@ function recordCallEnd(db, { payload, now = new Date() }) {
     }
 
     db.exec('COMMIT');
+    const redFlagAny = extraction.redFlagsHit.length > 0;
+    const severity =
+      extraction.engineResult && extraction.engineResult.severity && extraction.engineResult.severity !== 'none'
+        ? extraction.engineResult.severity
+        : redFlagAny
+          ? 'refer'
+          : 'none';
+    const followUpRule = extraction.flowKey ? getFollowUpRule(extraction.flowKey, { redFlag: redFlagAny, severity, today: now }) : null;
     return {
       ok: true,
       status: 200,
@@ -594,6 +858,9 @@ function recordCallEnd(db, { payload, now = new Date() }) {
       issues,
       red_flags_hit: extraction.redFlagsHit,
       follow_up_id: followUpId,
+      member_name: extraction.memberName,
+      actions_advised: extraction.actionsAdvised,
+      follow_up_rule: followUpRule,
     };
   } catch (err) {
     db.exec('ROLLBACK');
@@ -608,6 +875,9 @@ module.exports = {
   getWorkerByPhone,
   getHouseholdRow,
   resolveHousehold,
+  getOpenDraft,
+  summarizeDraftRow,
+  findConflictingFields,
   buildHouseholdContext,
   buildCallStartResponse,
   recordDraftNote,

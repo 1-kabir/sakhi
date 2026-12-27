@@ -28,7 +28,13 @@ function createHooksRouter({ config, db, clock = () => new Date() }) {
         household_address: '',
         last_visit_date: '',
         last_visit_summary: '',
+        last_visit_key_facts: '',
         pending_follow_ups: 'none',
+        disambiguation_question: '',
+        draft_visit_pending: 'no',
+        draft_interaction_id: '',
+        draft_notes_summary: '',
+        draft_saved_at: '',
         recall_context:
           'Caller context could not be loaded. Greet the caller, ask her name and the household she is visiting today. Do not assume any household details.',
       });

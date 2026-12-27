@@ -190,3 +190,89 @@ test('agent config is consistent with the implemented endpoints and schemas', as
     }
   });
 });
+
+test('Batch 2 agent config: flows, household memory variables and simulated test suite', async (t) => {
+  const ctx = await startTestApp();
+  t.after(() => ctx.close());
+
+  await t.test('input variables cover the new call-start fields (19 variables)', async () => {
+    const vars = readJson('agent/variables.input.json').variables;
+    assert.equal(vars.length, 19);
+    const names = new Set(vars.map((v) => v.name));
+    for (const key of ['last_visit_key_facts', 'disambiguation_question', 'draft_visit_pending', 'draft_interaction_id', 'draft_notes_summary', 'draft_saved_at']) {
+      assert.ok(names.has(key), `input variable ${key} missing`);
+    }
+    const res = await ctx.request('POST', '/hooks/call-start', { body: { user_phone_number: '+919900000001' } });
+    for (const key of Object.keys(res.json)) assert.ok(names.has(key), `call-start field ${key} has no input variable`);
+  });
+
+  await t.test('output variables cover 10 structured fields including member, actions_advised and conflict_confirmed', () => {
+    const out = readJson('agent/variables.output.json').variables;
+    assert.equal(out.length, 10);
+    for (const name of ['member', 'actions_advised', 'conflict_confirmed']) {
+      assert.ok(out.some((v) => v.name === name), `output variable ${name} missing`);
+    }
+  });
+
+  await t.test('flow data, knowledge base and simulated suite files listed in agent.config exist', () => {
+    const config = readJson('agent/agent.config.json');
+    assert.match(config.version, /batch-2/);
+    assert.ok(fs.existsSync(path.join(ROOT, config.files.flows)));
+    assert.ok(fs.existsSync(path.join(ROOT, config.files.test_suite_json)));
+    assert.equal(config.files.knowledge_base.length, 7);
+    for (const rel of config.files.knowledge_base) {
+      assert.ok(fs.existsSync(path.join(ROOT, rel)), `missing knowledge base doc ${rel}`);
+    }
+    assert.ok(config.files.knowledge_base.some((f) => f.endsWith('flow-checklists.md')));
+    assert.ok(config.files.knowledge_base.some((f) => f.endsWith('follow-up-intervals.md')));
+    assert.ok(config.files.knowledge_base.some((f) => f.endsWith('household-memory-and-resume.md')));
+  });
+
+  await t.test('test-suite.json follows the Sarvam Tests API shape and covers flows, red flags, recall, resume, ambiguity and conflicts', () => {
+    const suite = readJson('agent/tests/test-suite.json');
+    assert.ok(typeof suite.name === 'string' && suite.name.length > 5);
+    assert.ok(Array.isArray(suite.variables) && suite.variables.length > 0);
+    for (const v of suite.variables) {
+      assert.ok(typeof v.name === 'string' && v.name.length > 0);
+      assert.ok(typeof v.value === 'string');
+    }
+    assert.ok(Array.isArray(suite.global_guardrails) && suite.global_guardrails.length >= 1 && suite.global_guardrails.length <= 20);
+    for (const g of suite.global_guardrails) {
+      assert.equal(typeof g, 'string');
+      assert.ok(g.length > 10 && g.length <= 500, 'guardrail must be one sentence up to 500 characters');
+    }
+    assert.ok(Array.isArray(suite.test_cases) && suite.test_cases.length >= 8 && suite.test_cases.length <= 200);
+    const suiteVarNames = new Set(suite.variables.map((v) => v.name));
+    const categories = [];
+    for (const tc of suite.test_cases) {
+      assert.ok(tc.name && tc.category && tc.user_scenario, `test case missing fields: ${tc.name}`);
+      assert.ok(tc.user_scenario.length > 40, `user scenario too short: ${tc.name}`);
+      assert.ok(Number.isInteger(tc.max_turns) && tc.max_turns > 5 && tc.max_turns <= 100, `bad max_turns in ${tc.name}`);
+      for (const m of tc.user_scenario.matchAll(/\{\{([a-zA-Z0-9_]+)\}\}/g)) {
+        assert.ok(suiteVarNames.has(m[1]), `${tc.name} uses undefined suite variable {{${m[1]}}}`);
+      }
+      assert.ok(Array.isArray(tc.expected_behaviors) && tc.expected_behaviors.length >= 3, `${tc.name} needs checkable expected behaviours`);
+      for (const b of tc.expected_behaviors) {
+        assert.ok(typeof b.name === 'string' && b.name.length > 3);
+        assert.ok(typeof b.description === 'string' && b.description.length > 20);
+        assert.match(b.description, /agent|tool|caller|worker/i, `behaviour must describe observable agent behaviour: ${b.name}`);
+      }
+      categories.push(tc.category);
+    }
+    for (const flowCat of ['Pregnancy flow', 'Child fever flow', 'BP follow-up flow']) {
+      const cases = suite.test_cases.filter((tc) => tc.category === flowCat);
+      assert.ok(cases.some((tc) => /happy path/i.test(tc.name)), `${flowCat} needs a happy path case`);
+      assert.ok(cases.some((tc) => /red flag/i.test(tc.name)), `${flowCat} needs a red flag case`);
+      for (const tc of cases) {
+        const text = JSON.stringify(tc.expected_behaviors).toLowerCase();
+        assert.ok(text.includes('check_red_flags'), `${tc.name} should check the deterministic red flag tool`);
+      }
+    }
+    const allText = suite.test_cases.map((tc) => `${tc.name} ${tc.category} ${tc.user_scenario}`).join(' ').toLowerCase();
+    assert.match(allText, /recall/);
+    assert.match(allText, /draft resume|resume/);
+    assert.match(allText, /ambiguous/);
+    assert.match(allText, /conflict/);
+    assert.ok(categories.includes('Household memory'));
+  });
+});

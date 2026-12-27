@@ -1,6 +1,6 @@
 {
   "name": "Sakhi - ASHA voice copilot",
-  "description": "Phone-first voice copilot for ASHA workers. Guides household visit checks, checks red flags from a fixed rule table, saves dictated notes and hands off red-flag referrals to PHC.",
+  "description": "Phone-first voice copilot for ASHA workers. Guides three household visit flows (pregnancy check, child fever, BP follow-up) with a deterministic red-flag rule table, household recall on the next call, draft visit resume after a dropped call, and structured summaries with a pending state on invalid extraction.",
   "platform": "Sarvam Voice Agents (Samvaad)",
   "models": {
     "asr": "Saaras v4",
@@ -8,7 +8,7 @@
     "tts": "Bulbul"
   },
   "languages": ["en-IN", "hi-IN", "bn-IN"],
-  "language_note": "English, Hindi and Bengali. The agent follows the caller's language and allows Hinglish / Banglish code-switching. No other languages in Batch 1.",
+  "language_note": "English, Hindi and Bengali. The agent follows the caller's language and allows Hinglish / Banglish code-switching. No other languages in this batch.",
   "channel": "Inbound phone number rented from Sarvam",
   "voice_guidance": "Choose one Bulbul voice that is clear and natural in en-IN, hi-IN and bn-IN. Speak slowly. Keep pauses short.",
   "files": {
@@ -18,17 +18,22 @@
     "output_variables": "agent/variables.output.json",
     "tools": ["agent/tools/get_household_context.json", "agent/tools/check_red_flags.json", "agent/tools/save_visit_note.json"],
     "hooks": "agent/hooks.json",
+    "flows": "src/flows/flows.json",
     "knowledge_base": [
       "agent/knowledge-base/role-and-guardrails.md",
       "agent/knowledge-base/pregnancy-danger-signs.md",
       "agent/knowledge-base/child-fever-danger-signs.md",
-      "agent/knowledge-base/bp-followup.md"
+      "agent/knowledge-base/bp-followup.md",
+      "agent/knowledge-base/flow-checklists.md",
+      "agent/knowledge-base/follow-up-intervals.md",
+      "agent/knowledge-base/household-memory-and-resume.md"
     ],
-    "tests": "agent/tests/test-cases.md"
+    "tests": "agent/tests/test-cases.md",
+    "test_suite_json": "agent/tests/test-suite.json"
   },
   "call_goal": {
     "successful_when": "disposition != no_visit",
     "note": "A completed visit check with a final disposition. A red-flag referral to PHC is a successful outcome too."
   },
-  "version": "batch-1-2026-12-27"
+  "version": "batch-2-2026-12-27"
 }

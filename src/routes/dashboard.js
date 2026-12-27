@@ -34,6 +34,8 @@ function createDashboardRouter({ config, db, clock = () => new Date() }) {
       red_flags_hit: safeJsonParse(row.red_flags_hit, []),
       disposition: row.disposition,
       follow_up_date: row.follow_up_date,
+      member_name: row.member_name ?? null,
+      actions_advised: row.actions_advised ?? null,
       pending_reason: row.pending_reason,
     };
   }
@@ -55,7 +57,7 @@ function createDashboardRouter({ config, db, clock = () => new Date() }) {
                 v.worker_name, v.worker_phone, v.case_type, v.status, v.source, v.duration_seconds,
                 v.started_at, v.ended_at, v.created_at,
                 s.id AS summary_id, s.status AS summary_status, s.summary_text, s.observations,
-                s.red_flags_hit, s.disposition, s.follow_up_date, s.pending_reason
+                s.red_flags_hit, s.disposition, s.follow_up_date, s.member_name, s.actions_advised, s.pending_reason
          FROM visits v
          LEFT JOIN households h ON h.id = v.household_id
          LEFT JOIN summaries s ON s.visit_id = v.id
@@ -89,6 +91,8 @@ function createDashboardRouter({ config, db, clock = () => new Date() }) {
           red_flags_hit: redFlags,
           disposition: r.disposition,
           follow_up_date: r.follow_up_date,
+          member_name: r.member_name ?? null,
+          actions_advised: r.actions_advised ?? null,
           pending_reason: r.pending_reason,
         };
       });
@@ -107,7 +111,7 @@ function createDashboardRouter({ config, db, clock = () => new Date() }) {
         `SELECT v.*, h.name AS household_name, h.address AS household_address, h.case_type AS household_case_type,
                 h.phone AS household_phone, h.worker_name AS household_worker_name, h.is_demo AS household_is_demo,
                 s.id AS summary_id, s.status AS summary_status, s.summary_text, s.observations, s.red_flags_hit,
-                s.disposition, s.follow_up_date, s.pending_reason, s.created_at AS summary_created_at
+                s.disposition, s.follow_up_date, s.member_name, s.actions_advised, s.pending_reason, s.created_at AS summary_created_at
          FROM visits v
          LEFT JOIN households h ON h.id = v.household_id
          LEFT JOIN summaries s ON s.visit_id = v.id

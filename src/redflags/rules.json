@@ -5,31 +5,33 @@
     "pregnancy": {
       "label": "Pregnancy danger signs (ANC / postnatal)",
       "aliases": ["pregnancy", "anc", "prenatal", "maternal", "pregnancy_check"],
+      "sources": ["S3", "S4"],
       "rules": [
-        { "id": "preg_convulsions", "field": "convulsions", "operator": "is_true", "severity": "urgent", "label": "Fits or convulsions" },
-        { "id": "preg_vaginal_bleeding", "field": "vaginal_bleeding", "operator": "is_true", "severity": "urgent", "label": "Vaginal bleeding" },
-        { "id": "preg_severe_headache_blurred_vision", "field": "severe_headache_blurred_vision", "operator": "is_true", "severity": "urgent", "label": "Severe headache with blurred vision" },
-        { "id": "preg_swelling_face_hands", "field": "swelling_face_hands", "operator": "is_true", "severity": "urgent", "label": "Swelling of face, hands or legs" },
-        { "id": "preg_reduced_fetal_movement", "field": "reduced_fetal_movement", "operator": "is_true", "severity": "urgent", "label": "Decreased or no fetal movement" },
-        { "id": "preg_leaking_before_term", "field": "leaking_before_term", "operator": "is_true", "severity": "urgent", "label": "Leaking before 9 months of pregnancy" },
-        { "id": "preg_severe_abdominal_pain", "field": "severe_abdominal_pain", "operator": "is_true", "severity": "urgent", "label": "Severe or continuous abdominal pain" },
-        { "id": "preg_difficulty_breathing", "field": "difficulty_breathing", "operator": "is_true", "severity": "urgent", "label": "Difficulty in breathing" },
-        { "id": "preg_high_fever", "field": "high_fever", "operator": "is_true", "severity": "refer", "label": "High fever" },
-        { "id": "preg_bp_systolic", "field": "bp_systolic", "operator": "gte", "value": 140, "severity": "refer", "label": "High blood pressure (systolic 140 mmHg or more)" },
-        { "id": "preg_bp_diastolic", "field": "bp_diastolic", "operator": "gte", "value": 90, "severity": "refer", "label": "High blood pressure (diastolic 90 mmHg or more)" }
+        { "id": "preg_convulsions", "field": "convulsions", "operator": "is_true", "severity": "urgent", "label": "Fits or convulsions", "sources": ["S3"] },
+        { "id": "preg_vaginal_bleeding", "field": "vaginal_bleeding", "operator": "is_true", "severity": "urgent", "label": "Vaginal bleeding", "sources": ["S3"] },
+        { "id": "preg_severe_headache_blurred_vision", "field": "severe_headache_blurred_vision", "operator": "is_true", "severity": "urgent", "label": "Severe headache with blurred vision", "sources": ["S3"] },
+        { "id": "preg_swelling_face_hands", "field": "swelling_face_hands", "operator": "is_true", "severity": "urgent", "label": "Swelling of face, hands or legs", "sources": ["S3"] },
+        { "id": "preg_reduced_fetal_movement", "field": "reduced_fetal_movement", "operator": "is_true", "severity": "urgent", "label": "Decreased or no fetal movement", "sources": ["S3"] },
+        { "id": "preg_leaking_before_term", "field": "leaking_before_term", "operator": "is_true", "severity": "urgent", "label": "Leaking before 9 months of pregnancy", "sources": ["S3"] },
+        { "id": "preg_severe_abdominal_pain", "field": "severe_abdominal_pain", "operator": "is_true", "severity": "urgent", "label": "Severe or continuous abdominal pain", "sources": ["S3"] },
+        { "id": "preg_difficulty_breathing", "field": "difficulty_breathing", "operator": "is_true", "severity": "urgent", "label": "Difficulty in breathing", "sources": ["S3"] },
+        { "id": "preg_high_fever", "field": "high_fever", "operator": "is_true", "severity": "refer", "label": "High fever", "sources": ["S3"] },
+        { "id": "preg_bp_systolic", "field": "bp_systolic", "operator": "gte", "value": 140, "severity": "refer", "label": "High blood pressure (systolic 140 mmHg or more)", "sources": ["S4", "S3"] },
+        { "id": "preg_bp_diastolic", "field": "bp_diastolic", "operator": "gte", "value": 90, "severity": "refer", "label": "High blood pressure (diastolic 90 mmHg or more)", "sources": ["S4", "S3"] }
       ]
     },
     "child_fever": {
       "label": "Child fever and general danger signs",
       "aliases": ["child_fever", "child", "fever", "paediatric", "pediatric", "child_illness"],
+      "sources": ["S5", "S6", "S7"],
       "rules": [
-        { "id": "child_convulsions", "field": "convulsions", "operator": "is_true", "severity": "urgent", "label": "Convulsions or convulsing now" },
-        { "id": "child_not_able_to_drink", "field": "not_able_to_drink", "operator": "is_true", "severity": "urgent", "label": "Not able to drink or breastfeed" },
-        { "id": "child_vomits_everything", "field": "vomits_everything", "operator": "is_true", "severity": "urgent", "label": "Vomits everything" },
-        { "id": "child_lethargic_unconscious", "field": "lethargic_unconscious", "operator": "is_true", "severity": "urgent", "label": "Lethargic or unconscious" },
-        { "id": "child_chest_indrawing", "field": "chest_indrawing", "operator": "is_true", "severity": "urgent", "label": "Chest indrawing" },
-        { "id": "child_stridor", "field": "stridor", "operator": "is_true", "severity": "urgent", "label": "Stridor (noisy breathing at rest)" },
-        { "id": "child_difficulty_breathing", "field": "difficulty_breathing", "operator": "is_true", "severity": "urgent", "label": "Difficulty in breathing" },
+        { "id": "child_convulsions", "field": "convulsions", "operator": "is_true", "severity": "urgent", "label": "Convulsions or convulsing now", "sources": ["S5", "S6"] },
+        { "id": "child_not_able_to_drink", "field": "not_able_to_drink", "operator": "is_true", "severity": "urgent", "label": "Not able to drink or breastfeed", "sources": ["S5", "S6"] },
+        { "id": "child_vomits_everything", "field": "vomits_everything", "operator": "is_true", "severity": "urgent", "label": "Vomits everything", "sources": ["S5", "S6"] },
+        { "id": "child_lethargic_unconscious", "field": "lethargic_unconscious", "operator": "is_true", "severity": "urgent", "label": "Lethargic or unconscious", "sources": ["S5", "S6"] },
+        { "id": "child_chest_indrawing", "field": "chest_indrawing", "operator": "is_true", "severity": "urgent", "label": "Chest indrawing", "sources": ["S6"] },
+        { "id": "child_stridor", "field": "stridor", "operator": "is_true", "severity": "urgent", "label": "Stridor (noisy breathing at rest)", "sources": ["S6"] },
+        { "id": "child_difficulty_breathing", "field": "difficulty_breathing", "operator": "is_true", "severity": "urgent", "label": "Difficulty in breathing", "sources": ["S6", "S7"] },
         {
           "id": "child_fast_breathing_under_2m",
           "field": "resp_rate",
@@ -37,7 +39,8 @@
           "value": 60,
           "when": { "age_months_lt": 2 },
           "severity": "urgent",
-          "label": "Fast breathing under 2 months (60 or more breaths per minute)"
+          "label": "Fast breathing under 2 months (60 or more breaths per minute)",
+          "sources": ["S6", "S7"]
         },
         {
           "id": "child_fast_breathing_2_to_12m",
@@ -46,7 +49,8 @@
           "value": 50,
           "when": { "age_months_gte": 2, "age_months_lt": 12 },
           "severity": "urgent",
-          "label": "Fast breathing 2 to 12 months (50 or more breaths per minute)"
+          "label": "Fast breathing 2 to 12 months (50 or more breaths per minute)",
+          "sources": ["S6", "S7"]
         },
         {
           "id": "child_fast_breathing_12_to_60m",
@@ -55,25 +59,27 @@
           "value": 40,
           "when": { "age_months_gte": 12, "age_months_lte": 59 },
           "severity": "urgent",
-          "label": "Fast breathing 12 months to 5 years (40 or more breaths per minute)"
+          "label": "Fast breathing 12 months to 5 years (40 or more breaths per minute)",
+          "sources": ["S6", "S7"]
         },
-        { "id": "child_fever_over_7_days", "field": "fever_days", "operator": "gt", "value": 7, "severity": "refer", "label": "Fever for more than 7 days without doctor consultation" }
+        { "id": "child_fever_over_7_days", "field": "fever_days", "operator": "gt", "value": 7, "severity": "refer", "label": "Fever for more than 7 days without doctor consultation", "sources": ["S7", "S6"] }
       ]
     },
     "bp_followup": {
       "label": "Blood pressure follow-up (hypertension)",
       "aliases": ["bp_followup", "bp", "blood_pressure", "hypertension", "bp_check"],
+      "sources": ["S4", "S9", "S10"],
       "rules": [
-        { "id": "bp_systolic_160", "field": "bp_systolic", "operator": "gte", "value": 160, "severity": "urgent", "label": "Very high systolic BP (160 mmHg or more)" },
-        { "id": "bp_systolic_140", "field": "bp_systolic", "operator": "gte", "value": 140, "when": { "bp_systolic_lt": 160 }, "severity": "refer", "label": "High systolic BP (140 to 159 mmHg)" },
-        { "id": "bp_diastolic_100", "field": "bp_diastolic", "operator": "gte", "value": 100, "severity": "urgent", "label": "Very high diastolic BP (100 mmHg or more)" },
-        { "id": "bp_diastolic_90", "field": "bp_diastolic", "operator": "gte", "value": 90, "when": { "bp_diastolic_lt": 100 }, "severity": "refer", "label": "High diastolic BP (90 to 99 mmHg)" },
-        { "id": "bp_severe_headache", "field": "severe_headache", "operator": "is_true", "severity": "urgent", "label": "Severe headache" },
-        { "id": "bp_blurred_vision", "field": "blurred_vision", "operator": "is_true", "severity": "urgent", "label": "Blurred vision" },
-        { "id": "bp_chest_pain", "field": "chest_pain", "operator": "is_true", "severity": "urgent", "label": "Chest pain" },
-        { "id": "bp_breathlessness", "field": "breathlessness", "operator": "is_true", "severity": "urgent", "label": "Breathlessness" },
-        { "id": "bp_convulsions", "field": "convulsions", "operator": "is_true", "severity": "urgent", "label": "Fits or convulsions" },
-        { "id": "bp_weakness_numbness", "field": "weakness_numbness", "operator": "is_true", "severity": "urgent", "label": "Weakness or numbness of face, arm or leg" }
+        { "id": "bp_systolic_160", "field": "bp_systolic", "operator": "gte", "value": 160, "severity": "urgent", "label": "Very high systolic BP (160 mmHg or more)", "sources": ["S4", "S9", "S10"] },
+        { "id": "bp_systolic_140", "field": "bp_systolic", "operator": "gte", "value": 140, "when": { "bp_systolic_lt": 160 }, "severity": "refer", "label": "High systolic BP (140 to 159 mmHg)", "sources": ["S4", "S9", "S10"] },
+        { "id": "bp_diastolic_100", "field": "bp_diastolic", "operator": "gte", "value": 100, "severity": "urgent", "label": "Very high diastolic BP (100 mmHg or more)", "sources": ["S4", "S9", "S10"] },
+        { "id": "bp_diastolic_90", "field": "bp_diastolic", "operator": "gte", "value": 90, "when": { "bp_diastolic_lt": 100 }, "severity": "refer", "label": "High diastolic BP (90 to 99 mmHg)", "sources": ["S4", "S9", "S10"] },
+        { "id": "bp_severe_headache", "field": "severe_headache", "operator": "is_true", "severity": "urgent", "label": "Severe headache", "sources": ["S4", "S10"] },
+        { "id": "bp_blurred_vision", "field": "blurred_vision", "operator": "is_true", "severity": "urgent", "label": "Blurred vision", "sources": ["S4", "S10"] },
+        { "id": "bp_chest_pain", "field": "chest_pain", "operator": "is_true", "severity": "urgent", "label": "Chest pain", "sources": ["S4", "S10"] },
+        { "id": "bp_breathlessness", "field": "breathlessness", "operator": "is_true", "severity": "urgent", "label": "Breathlessness", "sources": ["S4", "S10"] },
+        { "id": "bp_convulsions", "field": "convulsions", "operator": "is_true", "severity": "urgent", "label": "Fits or convulsions", "sources": ["S4", "S10"] },
+        { "id": "bp_weakness_numbness", "field": "weakness_numbness", "operator": "is_true", "severity": "urgent", "label": "Weakness or numbness of face, arm or leg", "sources": ["S4", "S10"] }
       ]
     }
   }

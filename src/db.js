@@ -62,6 +62,8 @@ CREATE TABLE IF NOT EXISTS summaries (
   red_flags_hit TEXT NOT NULL DEFAULT '[]',
   disposition TEXT,
   follow_up_date TEXT,
+  member_name TEXT,
+  actions_advised TEXT,
   status TEXT NOT NULL CHECK (status IN ('final', 'pending')),
   pending_reason TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -84,6 +86,13 @@ CREATE INDEX IF NOT EXISTS idx_summaries_household ON summaries(household_id);
 CREATE INDEX IF NOT EXISTS idx_followups_due ON follow_ups(due_date, status);
 `;
 
+function ensureColumn(db, table, column, type) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
+}
+
 function openDb(dbPath = ':memory:') {
   if (dbPath !== ':memory:') {
     fs.mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
@@ -92,6 +101,8 @@ function openDb(dbPath = ':memory:') {
   db.exec('PRAGMA foreign_keys = ON;');
   if (dbPath !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
   db.exec(SCHEMA);
+  ensureColumn(db, 'summaries', 'member_name', 'TEXT');
+  ensureColumn(db, 'summaries', 'actions_advised', 'TEXT');
   seedDemoData(db);
   return db;
 }

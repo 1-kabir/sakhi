@@ -10,7 +10,7 @@ Work in progress during the event window (27 Dec 2026 - 2 Jan 2027).
 
 ## Batch 1 scope
 
-This branch (`feat/backend-core`) is the backend core plus the Sarvam agent configuration:
+Batch 1 (`feat/backend-core`) is the backend core plus the Sarvam agent configuration. Batch 2 (`feat/flows-memory`) adds the three flow definitions as data (`src/flows/flows.json`: checklists, escalation scripts, follow-up interval rules), household memory (second-visit recall, ambiguous-household one question, draft resume, conflicting-value read-back), tuned extraction prompts (`member`, `actions_advised`, `conflict_confirmed`) and a Sarvam simulated-call test suite (`agent/tests/test-suite.json`).
 
 - Express/Node + SQLite backend that Sarvam calls through hooks and API tools.
 - A deterministic red-flag rule table for 3 flows: pregnancy, child fever, BP follow-up.
@@ -92,10 +92,10 @@ See [.env.example](.env.example). Secrets come from env only and are never commi
 
 | Method | Path | Auth | What it does |
 | --- | --- | --- | --- |
-| POST | `/hooks/call-start` | none | Sarvam on-start hook. Returns input-variable fields for known and unknown callers. Always 200. |
-| POST | `/tools/get_household_context` | Bearer `SAKHI_TOOL_TOKEN` | Household details, members, last visit summary, pending follow-ups. |
+| POST | `/hooks/call-start` | none | Sarvam on-start hook. Returns input-variable fields for known and unknown callers, including last-visit key facts, pending follow-ups, one disambiguation question for an ambiguous worker phone, and any pending draft visit. Always 200. |
+| POST | `/tools/get_household_context` | Bearer `SAKHI_TOOL_TOKEN` | Household details, members, last visit summary, pending follow-ups, open draft, and a disambiguation question when ambiguous. |
 | POST | `/tools/check_red_flags` | Bearer `SAKHI_TOOL_TOKEN` | Deterministic red-flag check for pregnancy, child fever, BP follow-up. Returns escalation instruction or clear. |
-| POST | `/tools/save_visit_note` | Bearer `SAKHI_TOOL_TOKEN` | Save/append a dictated note to a draft visit for the Interaction ID. |
+| POST | `/tools/save_visit_note` | Bearer `SAKHI_TOOL_TOKEN` | Save/append a dictated note to a draft visit for the Interaction ID. Detects conflicting dictated values and returns a read-back question; resumes a dropped-call draft with `resume_draft_interaction_id`. |
 | POST | `/hooks/call-end` | Sarvam HMAC headers | On-end hook + post-call webhook. Verifies `Sarvam-Signature` and `Sarvam-Timestamp` over the raw body, rejects stale (>5 min) or bad signatures, idempotent on `interaction_id`, writes visit + summary + follow-up. |
 | GET | `/api/visits?date=today&red_flag=true` | optional `DASHBOARD_TOKEN` | Visits for a date (default today), with red-flag flag. |
 | GET | `/api/visits/:id` | optional `DASHBOARD_TOKEN` | Visit detail: summary, transcript, household, members, history, follow-ups. |
@@ -138,7 +138,7 @@ Each has one seeded completed visit, summary and follow-up. All names, phone num
 - `agent/tools/*.json` (tool schemas matching the implemented endpoints).
 - `agent/hooks.json` (on-start, on-end, saved webhook wiring).
 - `agent/knowledge-base/*.md` (NHM/ASHA guidance and red-flag rules for the 3 flows).
-- `agent/tests/test-cases.md` (manual console test cases).
+- `agent/tests/test-cases.md` (manual console test cases) and `agent/tests/test-suite.json` (simulated-call suite in the Sarvam Tests API shape).
 - `agent/README.md` (step-by-step console setup).
 
 ## Tests

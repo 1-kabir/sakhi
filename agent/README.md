@@ -17,8 +17,9 @@ This folder holds the exact agent configuration that a human enters into the **S
 | `tools/check_red_flags.json` | Create API tool `check_red_flags` (**During conversation**, POST). |
 | `tools/save_visit_note.json` | Create API tool `save_visit_note` (**During conversation**, POST). |
 | `hooks.json` | Create the **on-start hook** and the **on-end hook**, plus the **saved webhook** in Settings → Webhooks. |
-| `knowledge-base/*.md` | Upload each file to **Knowledge base** (3 flows + role/guardrails). |
+| `knowledge-base/*.md` | Upload each file to **Knowledge base** (3 flow docs, role/guardrails, flow-checklists, follow-up-intervals, household-memory-and-resume). |
 | `tests/test-cases.md` | Manual test cases for **Tests** in the console. |
+| `tests/test-suite.json` | Simulated-call test suite in the Sarvam Tests API shape (see Tests docs: suite `variables`, `global_guardrails`, `test_cases` with `user_scenario` and `expected_behaviors`). Create the suite from the console Tests tab or POST it to `/api/evals/v1/{org_id}/{workspace_id}/test-suites`; add a variable mapping from suite variable names to agent variable names. |
 
 ## Setup order in the Sarvam console
 
@@ -37,7 +38,7 @@ This folder holds the exact agent configuration that a human enters into the **S
 8. Create the **on-end hook**: POST to `https://<backend>/hooks/call-end`. Send the call variables from `hooks.json`. Note: `/hooks/call-end` requires the Sarvam signature headers. If your on-end hook cannot send `Sarvam-Signature` / `Sarvam-Timestamp`, use the **saved webhook** (Settings → Webhooks) instead, which is always signed. The saved webhook sends the full payload documented in `docs/specs/api.md`.
 9. In Settings → Webhooks, add a saved webhook with the callback URL `https://<backend>/hooks/call-end`. Copy the signing secret once and store it as the backend env var `SARVAM_WEBHOOK_SECRET` (include the `whsec_` prefix).
 10. Create an **Inbound** deployment with a Sarvam-rented phone number, the agent version, the on-start hook, and the saved webhook. Commit a version of the agent before deploying.
-11. Run the test cases in `tests/test-cases.md` in the console test agent, then place a real test call.
+11. Run the simulated-call suite in `tests/test-suite.json` (10 cases: happy path and red flag for each flow, second-visit recall, dropped-call resume, ambiguous household, conflict read-back) and the manual checks in `tests/test-cases.md` in the console test agent, then place a real test call.
 
 ## Backend env vars the agent depends on
 

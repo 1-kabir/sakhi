@@ -1,6 +1,6 @@
 {
   "name": "check_red_flags",
-  "description": "DETERMINISTIC red-flag rule check on the signs reported for a pregnancy check, child fever or BP follow-up. The backend checks a fixed rule table (not an LLM). Always call this before you say whether a red flag is present. If red_flag is true, follow escalation_instruction exactly and tell the worker to refer to PHC. Guidance only, never a diagnosis, never a dose.",
+  "description": "DETERMINISTIC red-flag rule check on the signs reported for a pregnancy check, child fever or BP follow-up. The backend checks a fixed rule table (not an LLM) and also returns the flow's escalation script and follow-up interval rule. Always call this before you say whether a red flag is present. If red_flag is true, follow escalation_instruction and escalation_script exactly and tell the worker to refer to PHC. Use follow_up_rule to propose the next follow-up date. Guidance only, never a diagnosis, never a dose.",
   "when_to_run": "During conversation",
   "endpoint": {
     "method": "POST",
@@ -16,7 +16,7 @@
   "if_it_fails": "Say: I could not check the red flags right now. Please tell me the signs again, one by one, and I will check once more. If any sign looks serious, refer to PHC.",
   "body": [
     { "field": "case_type", "value": "Agent variable case_type (pregnancy, child_fever or bp_followup)" },
-    { "field": "observations", "value": "JSON object of the reported signs (true/false or numbers). See agent/variables.output.json for the key list per flow." },
+    { "field": "observations", "value": "JSON object of the reported signs (true/false or numbers). See agent/variables.output.json for the key list per flow and agent/knowledge-base/flow-checklists.md for the question order." },
     { "field": "interaction_id", "value": "Call-context variable Interaction ID" },
     { "field": "user_identifier", "value": "Call-context variable User Identifier" },
     { "field": "call_transcript", "value": "Call-context variable Call Transcript" },
@@ -30,10 +30,10 @@
     "call_transcript": [],
     "call_length": 40
   },
-  "response_fields_used_by_agent": ["ok", "flow", "red_flag", "severity", "red_flags_hit", "checks_skipped", "escalation_instruction", "speak", "disclaimer"],
-  "response_template": "If ok is true and red_flag is true: say speak, then follow escalation_instruction exactly. If ok is true and red_flag is false: say speak. If ok is false: say speak, ask the signs again and call the tool again. Save the rule ids from red_flags_hit into the red_flags_hit variable.",
+  "response_fields_used_by_agent": ["ok", "flow", "red_flag", "severity", "red_flags_hit", "checks_skipped", "escalation_instruction", "escalation_script", "follow_up_rule", "sources", "speak", "disclaimer"],
+  "response_template": "If ok is true and red_flag is true: say speak, then follow escalation_instruction exactly and tell the worker what escalation_script.what_to_tell_family says to tell the family. If ok is true and red_flag is false: say speak. Use follow_up_rule.due_date when it is not null, else ask the worker to confirm the next date. If ok is false: say speak, ask the signs again and call the tool again. Save the rule ids from red_flags_hit into the red_flags_hit variable.",
   "save_reply_into_variables": [
     { "response_field": "red_flags_hit (ids joined with commas, or none)", "agent_variable": "red_flags_hit" }
   ],
-  "notes": "The tool returns escalation_instruction starting with 'RED FLAG:' when any rule fires. It never returns a diagnosis or a medicine dose. A rule can be skipped (checks_skipped) when a needed value like age_months is missing: ask for the missing value and call the tool again."
+  "notes": "The tool returns escalation_instruction starting with 'RED FLAG:' when any rule fires, plus escalation_script (refer_to_phc, what_to_tell_family, sources) and follow_up_rule (rule_id, interval_days, due_date, interval_text, sources) from src/flows/flows.json. It never returns a diagnosis or a medicine dose. A rule can be skipped (checks_skipped) when a needed value like age_months is missing: ask for the missing value and call the tool again."
 }

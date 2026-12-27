@@ -18,6 +18,8 @@ Every health rule, threshold and statistic used in this repo is listed here. Rul
 - **[S3]** National Health Mission, **RMNCAH+N Manual on Counselling (2021)**, Table 9: "Danger signs during pregnancy and level of facilities for referral" (vaginal bleeding, leaking before 9 months, leaking >12 hours, labour pains >12 hours, decreased or no fetal movements, swelling all over body/palpitations/shortness of breath, high BP detected in ANC, fits or convulsions, foul smelling leaking with or without fever, continuous abdominal pain, headache and blurred vision, high fever or any medical illness, excessive nausea and vomiting, fainting and/or pain in abdomen).
   <https://nhm.gov.in/images/pdf/programmes/family-planing/guidelines/RMNCAH%2BN_Manual_on_Counseling_2021.pdf>
   - Also used for: ASHA home-based danger-sign screening in the 8th and 9th month of pregnancy (Suman Roadmap 2030, <https://www.nhm.gov.in/pdf/2026/Guidelines-%20MH/Suman-Roadmap-Updated-2030-11.pdf>).
+  - Same manual, section 5.1.1.2 and Table 7 ("Essential visits during antenatal period"): a minimum of four ANC visits; 1st visit within 12 weeks, 2nd visit 14-26 weeks, 3rd visit 28-36 weeks, 4th visit between 36 weeks and term of pregnancy. Used for the clear-pregnancy follow-up rule (`pregnancy_clear_next_anc`): the schedule gives visit windows, so the exact next date is confirmed with the worker.
+  - Follow-up after a red flag: refer the same day to PHC. [S3][S8]
 - **[S4]** India Hypertension Control Initiative (WHO India) and MoHFW hypertension guidance:
   - **IHCI Medical Officer Training Manual**: hypertension = systolic BP >= 140 mmHg and/or diastolic BP >= 90 mmHg on two different days; SBP >= 160 mmHg or DBP >= 100 mmHg may need immediate treatment; BP under control = SBP < 140 AND DBP < 90; referral for uncontrolled BP. <https://cdn.who.int/media/docs/default-source/india-news/india-hypertension-control-initiative/medical-officer-training-manual-using-paper-based-system.pdf>
   - **IHCI Managing Hypertension at Health and Wellness Centres and Sub-centres (2022)**: refer to medical officer if BP is 140/90 or more, or if the patient has other symptoms. <https://cdn.who.int/media/docs/default-source/india-news/india-hypertension-control-initiative/managing-hypertension.pdf?sfvrsn=7b1c2aed_2>
@@ -34,6 +36,7 @@ Every health rule, threshold and statistic used in this repo is listed here. Rul
   - Chest indrawing in a child with cough or difficult breathing indicates severe pneumonia; refer to hospital.
   - Fast breathing: under 2 months 60+ breaths/min; 2 months up to 12 months 50+; 12 months up to 5 years 40+; a child exactly 12 months old has fast breathing at 40+.
   - Stridor in a calm child = severe pneumonia / very severe disease, refer urgently.
+  - Follow-up advice (IMNCI Chart Booklet 2023, FEVER - MALARIA UNLIKELY and WHEN TO RETURN charts): "Follow-up after 2 days if fever persists"; "If fever is present every day for more than 7 days, refer for assessment". Used for the clear child-fever follow-up rule (`child_fever_clear_2_days`).
   <https://nhm.gov.in/images/pdf/programmes/child-health/guidelines/IMNCI-Module-2023-For-health-worker/IMNCI-Chart-booklet-Health-Worker-2023.pdf>
   <https://nhm.gov.in/images/pdf/programmes/child-health/guidelines/IMNCI-Module-2023-For-health-worker/IMNCI-Participants-Module-Health-Workers-2023.pdf>
   <https://nhm.gov.in/images/pdf/programmes/child-health/guidelines/IMNCI-Module-2023-For-health-worker/IMNCI-Facilitator-Guide-Health-Worker-2023.pdf>
@@ -51,6 +54,68 @@ Every health rule, threshold and statistic used in this repo is listed here. Rul
   <http://nhsrcindia.org/sites/default/files/2026-10/Integrated%20ASHA%20Module%20Part%20C_0.pdf>
   - Also: NHSRC Supplementary Module for Community Health Officers on NCD (hypertension stages and follow-up, 2020). <https://nhsrcindia.org/sites/default/files/2021-07/Supplementary%20Module%20for%20Community%20Health%20officers%20on%20NCD.pdf>
 
+## Postnatal home visit schedule (HBNC)
+
+- **[S17]** National Health Mission, **HBNC & HBYC Job Aid for ASHA** (Newborn and Young Child): Home Based Newborn Care visits on days 3, 7, 14, 21, 28 and 42 for an institutional delivery, plus an extra visit on the day of birth for a home delivery. Also NHM Maternal Health page ("Postnatal care for Mother and Newborn", 6 visits on 3rd, 7th, 14th, 21st, 28th and 42nd day for institutional delivery).
+  <https://nhm.gov.in/New-Update-2022-24/CH-Programmes/HBNC-&-HBYC-Resource-%20Material/HBNC_&_HBYC_Jobaid_for_ASHA.pdf>
+  <https://nhm.gov.in/nhm_live/index1.php?lang=1&level=2&lid=218&sublinkid=822>
+  - Used for the postnatal note in `agent/knowledge-base/follow-up-intervals.md`.
+
+## Red-flag rule to source map (every rule in `src/redflags/rules.json`)
+
+Every rule carries a `sources` array. This table is the same mapping in one place.
+
+| Flow | Rule id | Source keys |
+| --- | --- | --- |
+| pregnancy | `preg_convulsions` | [S3] |
+| pregnancy | `preg_vaginal_bleeding` | [S3] |
+| pregnancy | `preg_severe_headache_blurred_vision` | [S3] |
+| pregnancy | `preg_swelling_face_hands` | [S3] |
+| pregnancy | `preg_reduced_fetal_movement` | [S3] |
+| pregnancy | `preg_leaking_before_term` | [S3] |
+| pregnancy | `preg_severe_abdominal_pain` | [S3] |
+| pregnancy | `preg_difficulty_breathing` | [S3] |
+| pregnancy | `preg_high_fever` | [S3] |
+| pregnancy | `preg_bp_systolic` | [S4][S3] |
+| pregnancy | `preg_bp_diastolic` | [S4][S3] |
+| child_fever | `child_convulsions` | [S5][S6] |
+| child_fever | `child_not_able_to_drink` | [S5][S6] |
+| child_fever | `child_vomits_everything` | [S5][S6] |
+| child_fever | `child_lethargic_unconscious` | [S5][S6] |
+| child_fever | `child_chest_indrawing` | [S6] |
+| child_fever | `child_stridor` | [S6] |
+| child_fever | `child_difficulty_breathing` | [S6][S7] |
+| child_fever | `child_fast_breathing_under_2m` | [S6][S7] |
+| child_fever | `child_fast_breathing_2_to_12m` | [S6][S7] |
+| child_fever | `child_fast_breathing_12_to_60m` | [S6][S7] |
+| child_fever | `child_fever_over_7_days` | [S7][S6] |
+| bp_followup | `bp_systolic_160` | [S4][S9][S10] |
+| bp_followup | `bp_systolic_140` | [S4][S9][S10] |
+| bp_followup | `bp_diastolic_100` | [S4][S9][S10] |
+| bp_followup | `bp_diastolic_90` | [S4][S9][S10] |
+| bp_followup | `bp_severe_headache` | [S4][S10] |
+| bp_followup | `bp_blurred_vision` | [S4][S10] |
+| bp_followup | `bp_chest_pain` | [S4][S10] |
+| bp_followup | `bp_breathlessness` | [S4][S10] |
+| bp_followup | `bp_convulsions` | [S4][S10] |
+| bp_followup | `bp_weakness_numbness` | [S4][S10] |
+
+## Follow-up interval sources (rules in `src/flows/flows.json`)
+
+| Flow | Rule id | Interval | Source keys |
+| --- | --- | --- | --- |
+| pregnancy | `pregnancy_red_flag_refer` | same day (today) | [S3][S8] |
+| pregnancy | `pregnancy_clear_next_anc` | next ANC per NHM schedule; worker confirms date | [S3] (Table 7: within 12 weeks, 14-26 weeks, 28-36 weeks, 36 weeks to term) |
+| child_fever | `child_fever_red_flag_refer` | same day (today) | [S5][S6][S8] |
+| child_fever | `child_fever_clear_2_days` | 2 days if fever persists | [S6] (IMNCI Chart Booklet, WHEN TO RETURN) |
+| bp_followup | `bp_followup_red_flag_refer` | same day (today) | [S4][S9][S10][S8] |
+| bp_followup | `bp_followup_clear_monthly` | 30 days (monthly follow-up) | [S9] (monthly follow-up for patients on hypertension medication), [S10] |
+| postnatal pregnancy | HBNC visits | days 3, 7, 14, 21, 28, 42 (extra day 1 for home delivery) | [S17] |
+
+## Escalation script sources
+
+For every flow, the urgent and refer escalation scripts (refer to PHC now/today, tell the family the sign needs a PHC check, arrange transport 108/102, carry records, give no medicine or dose) are sourced to the flow's danger-sign source plus the ambulance transport source [S8]: pregnancy [S3][S4][S8], child fever [S5][S6][S7][S8], BP follow-up [S4][S8][S9][S10].
+
 ## Sarvam Voice Agents documentation (interfaces)
 
 - **[S11]** Sarvam Voice Agents: platform overview (Saaras v4 ASR, sarvam-105b-conversations LLM, Bulbul TTS, self-hosted in India).
@@ -65,6 +130,18 @@ Every health rule, threshold and statistic used in this repo is listed here. Rul
   <https://docs.sarvam.ai/voice-agents/settings/webhooks>
 - **[S16]** Deployments webhook payload: fields `app_id`, `app_version`, `deployment_id`, `interaction_id`, `user_phone_number`, `agent_phone_number`, `duration`, `final_agent_variables`, `output_agent_variables`, `start_datetime`, `end_datetime`, `interaction_transcript` (turns with `role`, `en_text`, optional `indic_text`), `metadata`.
   <https://docs.sarvam.ai/voice-agents/api/deployments/webhooks/webhook-payload>
+- **[S18]** Sarvam Voice Agents: prompt practices (single-state agents), test cases writing guide and tests API best practices (test suite, global guardrails, suite variables, variable mapping, expected behaviors with `name` and `description`, `user_scenario`, `max_turns`).
+  <https://docs.sarvam.ai/voice-agents/build/single-state-agents>
+  <https://docs.sarvam.ai/voice-agents/build/tests/write-test-cases>
+  <https://docs.sarvam.ai/voice-agents/build/tests>
+  <https://docs.sarvam.ai/voice-agents/api/tests/best-practices>
+  <https://docs.sarvam.ai/voice-agents/api/tests/create>
+  <https://docs.sarvam.ai/voice-agents/api/tests/test-cases/add>
+  - Used for `agent/tests/test-suite.json` and the updated `agent/tests/test-cases.md`.
+- **[S19]** Sarvam Voice Agents: variables and personalization (input variables populated by on-start hook, output variables with String/Enum type and extraction prompt, call goal) and tools (API tool run timing, call-context variables, response template, save reply into variables).
+  <https://docs.sarvam.ai/voice-agents/build/variables-personalization>
+  <https://docs.sarvam.ai/voice-agents/build/tools>
+  <https://docs.sarvam.ai/voice-agents/build/tools/https-tool>
 
 ## Note on the ">1.04M ASHAs" claim in the task brief
 

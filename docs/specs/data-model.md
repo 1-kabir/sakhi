@@ -49,7 +49,7 @@ One row per call interaction (unique `interaction_id`).
 | started_at, ended_at | TEXT | ISO 8601 from payload `start_datetime` / `end_datetime`; fallback start = processing time |
 | raw_transcript | TEXT | JSON array of turns (`role`, `en_text`, optional `indic_text`). Always kept when the webhook payload has an array transcript. |
 | raw_payload | TEXT | full webhook JSON payload, always kept |
-| draft_notes | TEXT | JSON: `{ notes: [{ text, observations, call_length, saved_at }], observations, call_transcript, call_length, last_saved_at }` |
+| draft_notes | TEXT | JSON: `{ notes: [{ text, observations, call_length, saved_at }], observations, call_transcript, call_length, last_saved_at, conflicts: [{ fields: [{ field, previous, latest }], resolved, saved_at, resolved_at? }], resumed_from?, resumed_by?, resumed_at? }` |
 | created_at, updated_at | TEXT | |
 
 ## summaries
@@ -67,6 +67,8 @@ One row per visit (UNIQUE `visit_id`).
 | red_flags_hit | TEXT NOT NULL DEFAULT '[]' | JSON array of rule IDs (deterministic check union valid agent-reported IDs) |
 | disposition | TEXT | `referred_phc`, `follow_up_scheduled`, `visit_completed`, `no_visit`, or null |
 | follow_up_date | TEXT | `YYYY-MM-DD` or null |
+| member_name | TEXT | name of the person examined (Batch 2, nullable) |
+| actions_advised | TEXT | short list of advised actions, semicolon separated (Batch 2, nullable) |
 | status | TEXT NOT NULL CHECK IN ('final','pending') | `pending` when extraction has any issue |
 | pending_reason | TEXT | semicolon-separated issue codes, e.g. `observations_malformed; disposition_missing` |
 | created_at, updated_at | TEXT | |
@@ -84,6 +86,13 @@ One row per visit (UNIQUE `visit_id`).
 | created_at | TEXT NOT NULL DEFAULT datetime('now') | |
 
 A follow-up is created only when the summary is `final` and `follow_up_date` is valid. Pending summaries do not create follow-ups.
+
+## Draft visit lifecycle (Batch 2)
+
+- `draft` visit created by `save_visit_note`; completed in place by `call-end` for the same `interaction_id`.
+- Conflicting observations in the same draft add an entry to `draft_notes.conflicts` with `resolved: false`. `call-end` adds issue `conflict_unconfirmed` and stores a `pending` summary unless the agent sends `conflict_confirmed` yes/true.
+- Resume after a dropped call: `save_visit_note` with `resume_draft_interaction_id` copies the old draft into a new visit for the current call (new row has `draft_notes.resumed_from`), and the old draft gets `draft_notes.resumed_by` so call-start no longer surfaces it.
+- Existing SQLite files get the two new `summaries` columns through `ensureColumn` (`ALTER TABLE ... ADD COLUMN`) on open.
 
 ## Indexes
 

@@ -73,12 +73,18 @@ function createToolsRouter({ config, db, clock = () => new Date() }) {
 
       if (!household) {
         if (ambiguousWorkerHouseholds.length > 0) {
+          const names = ambiguousWorkerHouseholds
+            .map((id) => db.prepare('SELECT name FROM households WHERE id = ?').get(id))
+            .filter(Boolean)
+            .map((r) => r.name);
+          const question = `This number has ${names.length || ambiguousWorkerHouseholds.length} households on file: ${names.join('; ') || ambiguousWorkerHouseholds.join('; ')}. Which household are you visiting today?`;
           return res.json({
             ok: true,
             found: false,
             needs_household: true,
             ambiguous_households: ambiguousWorkerHouseholds,
-            speak: 'I found more than one household for this worker. Ask which household she is visiting today, then say the household ID.',
+            disambiguation_question: question,
+            speak: question,
           });
         }
         return res.json({
@@ -99,11 +105,14 @@ function createToolsRouter({ config, db, clock = () => new Date() }) {
         ? context.members.map((m) => `${m.name} (${m.relation || 'member'}${m.age_years !== null && m.age_years !== undefined ? `, ${m.age_years} years` : ''}${m.is_pregnant ? ', pregnant' : ''})`).join('; ')
         : 'no members on record';
 
+      const draftText = context.open_draft
+        ? ` A draft visit from an earlier call is pending: ${context.open_draft.notes_summary || 'no note text'} (interaction ${context.open_draft.interaction_id}). Ask one question: should we continue that draft visit?`
+        : '';
       return res.json({
         ok: true,
         found: true,
         ...context,
-        speak: `Household ${context.household.name}. Members: ${memberText}. Last visit: ${lastSummary} Pending follow-ups: ${followUps}.`,
+        speak: `Household ${context.household.name}. Members: ${memberText}. Last visit: ${lastSummary} Pending follow-ups: ${followUps}.${draftText}`,
       });
     } catch (err) {
       return res.json({
@@ -161,16 +170,23 @@ function createToolsRouter({ config, db, clock = () => new Date() }) {
         observations: body.observations,
         callTranscript: ctx.call_transcript,
         callLength: ctx.call_length,
+        resumeFromInteractionId: body.resume_draft_interaction_id ?? body.draft_interaction_id ?? null,
+        confirmConflict: body.confirm_conflict === true || ['yes', 'true'].includes(String(body.confirm_conflict || '').toLowerCase()),
         now: clock(),
       });
+      let speak;
+      if (saved.visit_status === 'completed') {
+        speak = 'This call is already closed. I saved the note to the visit record.';
+      } else if (saved.conflict) {
+        speak = `Please confirm before I save this as final. ${saved.confirmation_question}`;
+      } else {
+        speak = 'Note saved. If the call drops, this draft visit is kept.';
+      }
       return res.json({
         ok: true,
         draft: true,
         ...saved,
-        speak:
-          saved.visit_status === 'completed'
-            ? 'This call is already closed. I saved the note to the visit record.'
-            : 'Note saved. If the call drops, this draft visit is kept.',
+        speak,
       });
     } catch (err) {
       return res.json({

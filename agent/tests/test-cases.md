@@ -1,4 +1,21 @@
-# Sarvam console test cases (manual)
+# Sarvam console test cases (manual checks + simulated suite mapping)
+
+The formal simulated-call suite for the Sarvam Tests tab / Tests API is `agent/tests/test-suite.json` (10 cases, each with `user_scenario` and checkable `expected_behaviors` for the AI judge, plus suite `global_guardrails`). Import it with `POST /api/evals/v1/{org_id}/{workspace_id}/test-suites` or enter the same cases in the console Tests tab. Map suite variables to the agent variables with the Tests API variable mapping (see `agent/README.md`).
+
+| Simulated suite case (`test-suite.json`) | Covers |
+| --- | --- |
+| Pregnancy check happy path (clear) | flow happy path + one question at a time + clear follow-up rule |
+| Pregnancy red flag (fits) | flow red flag + escalation script + referred_phc |
+| Child fever happy path (clear) | flow happy path + age first + 2-day follow-up rule |
+| Child fever red flag (not able to drink) | flow red flag + escalation script |
+| BP follow-up happy path (controlled) | flow happy path + monthly follow-up rule |
+| BP follow-up red flag (very high BP) | flow red flag + chest pain + escalation script |
+| Second-visit recall for seeded household | on-start recall variables + pending follow-up + get_household_context |
+| Dropped call draft resume on next call | call-start draft fields + save_visit_note resume |
+| Ambiguous household asks one question | disambiguation_question + no silent guess |
+| Conflicting dictated values read-back | save_visit_note conflict + read-back confirmation |
+
+The table below lists manual checks for language and transport-level behaviour that a simulated call cannot fully prove.
 
 Run these in the Sarvam console test agent, and then on one real test call. These are manual console checks; the automated tests for the backend live in `test/*.test.js` in the repo root.
 

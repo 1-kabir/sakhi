@@ -1,6 +1,7 @@
 'use strict';
 
 const RULES = require('./redflags/rules.json');
+const { getFollowUpRule, getEscalationScript } = require('./flows');
 
 const SEVERITY_RANK = { none: 0, refer: 1, urgent: 2 };
 const DISCLAIMER = RULES.disclaimer;
@@ -170,6 +171,7 @@ function checkRedFlags({ case_type, observations }) {
         severity: rule.severity,
         field: rule.field,
         value: obs[rule.field],
+        sources: Array.isArray(rule.sources) ? [...rule.sources] : [],
       });
     } else if (res.status === 'skipped') {
       skipped.push({
@@ -216,6 +218,12 @@ function checkRedFlags({ case_type, observations }) {
     speak = `Red flag found: ${labels.join('; ')}. Tell the worker to refer the patient to PHC today. Do not give any medicine or dose.`;
   }
 
+  const followUpRule = getFollowUpRule(flowKey, { redFlag, severity: maxSeverity });
+  const escalationScript = redFlag ? getEscalationScript(flowKey, maxSeverity) : null;
+  const ruleSources = redFlag
+    ? [...new Set(hit.flatMap((h) => h.sources || []))]
+    : [...new Set((followUpRule ? followUpRule.sources : []).concat(flow.sources || []))];
+
   return {
     ok: true,
     flow: flowKey,
@@ -226,6 +234,9 @@ function checkRedFlags({ case_type, observations }) {
     checks_skipped: skipped,
     ignored_fields: ignoredFields,
     escalation_instruction: escalationInstruction,
+    escalation_script: escalationScript,
+    follow_up_rule: followUpRule,
+    sources: ruleSources,
     speak,
     disclaimer: DISCLAIMER,
     rules_version: RULES.version,

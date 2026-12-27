@@ -1,4 +1,6 @@
-# API specification (Batch 1)
+# API specification (Batch 2)
+
+Batch 2 adds fields; every Batch 1 field and status code is unchanged. New call-start fields: `last_visit_key_facts`, `disambiguation_question`, `draft_visit_pending`, `draft_interaction_id`, `draft_notes_summary`, `draft_saved_at`. New tool fields: `resume_draft_interaction_id`, `confirm_conflict` on `save_visit_note`; `open_draft` and `disambiguation_question` on `get_household_context`; `escalation_script`, `follow_up_rule`, `sources` on `check_red_flags`. New call-end output variables: `member`, `actions_advised`, `conflict_confirmed`. New pending issue: `conflict_unconfirmed`.
 
 All endpoints return JSON. Base URL is the backend origin. Health rules come from `src/redflags/rules.json`; sources are in `SOURCES.md`.
 
@@ -30,9 +32,20 @@ Response: always HTTP 200. Every field maps to an input variable in `agent/varia
   "last_visit_date": "2026-12-27T08:30:00.000Z",
   "last_visit_summary": "[DEMO] ANC visit ...",
   "pending_follow_ups": "2026-12-30: [DEMO] ANC visit ...",
+  "last_visit_key_facts": "2026-12-27: [DEMO] ANC visit ... | Red flags: none | Disposition: follow_up_scheduled | Follow-up: 2026-12-30",
+  "disambiguation_question": "",
+  "draft_visit_pending": "no",
+  "draft_interaction_id": "",
+  "draft_notes_summary": "",
+  "draft_saved_at": "",
   "recall_context": "Meera (demo ASHA) is a registered ASHA worker. Household on file: ..."
 }
 ```
+
+- Second visit: `last_visit_summary`, `last_visit_key_facts` and `pending_follow_ups` carry prior visit facts and pending follow-ups for a seeded household.
+- Ambiguous worker phone (more than one household and no `household_id`): `household_known: "no"`, `household_id: ""` and a non-empty `disambiguation_question` listing the household names. The backend never picks one silently.
+- Dropped call: when an open draft visit exists for the household or worker phone (not the current interaction), `draft_visit_pending: "yes"`, with `draft_interaction_id`, `draft_notes_summary`, `draft_saved_at`; `recall_context` asks one resume question.
+- `household_known` is `no` and `disambiguation_question` is empty for an unknown caller.
 
 - Unknown caller: `worker_known: "no"`, `household_known: "no"`, empty strings, `pending_follow_ups: "none"`, `recall_context` asks the agent to greet and collect details. HTTP 200.
 - Unknown caller on an internal error: HTTP 200 with the same default shape.
@@ -67,7 +80,9 @@ Response (found):
 }
 ```
 
-Not found: `{ "ok": true, "found": false, "needs_household": true, "ambiguous_households": [], "speak": "..." }`. When a worker phone maps to more than one household, `ambiguous_households` lists their IDs and `speak` asks which one.
+Found response also includes `last_visit_key_facts` and `open_draft` (`{ interaction_id, saved_at, notes_count, notes_summary, observations, unresolved_conflicts }` or `null`).
+
+Not found: `{ "ok": true, "found": false, "needs_household": true, "ambiguous_households": [], "disambiguation_question": "", "speak": "..." }`. When a worker phone maps to more than one household, `ambiguous_households` lists their IDs, `disambiguation_question` is one question listing the household names, and `speak` equals it.
 
 ### 2.2 POST /tools/check_red_flags
 
@@ -107,6 +122,7 @@ Response when a rule fires:
 ```
 
 - `severity: "urgent"` -> `Refer to PHC now`; `severity: "refer"` -> `Refer to PHC today`.
+- New Batch 2 fields on the result: each hit in `red_flags_hit` has `sources` (SOURCES.md keys); `escalation_script` (`{ refer_to_phc, what_to_tell_family, sources }`, null when clear) from `src/flows/flows.json`; `follow_up_rule` (`{ rule_id, interval_days, due, due_date, interval_text, severity, sources }`); top-level `sources` (unique source keys for the result).
 - Clear: `red_flag: false`, `severity: "none"`, `red_flags_hit: []`, escalation starts with `No red flag found in the reported signs.`
 - Unknown flow: `ok: false, error: "unknown_flow", red_flag: null`, with `speak`.
 - No observations / no recognised fields: `ok: false, error: "no_observations"` or `"no_recognised_observations"`, `red_flag: null`. It never returns a false "clear".
@@ -151,6 +167,12 @@ Request:
 }
 ```
 
+New optional request fields: `resume_draft_interaction_id` (resume a dropped-call draft: copies its notes/observations into this call's visit and marks the old draft `resumed_by`), `confirm_conflict` (boolean: worker confirmed the read-back value; resolves open conflicts and keeps the latest observations).
+
+Conflict handling: if a new observation value differs from the same key already saved in the draft, the response has `conflict: true`, `needs_confirmation: true`, `conflict_fields`, `conflict_details` (`[{ field, previous, latest }]`) and `confirmation_question` (read-back text). The unresolved conflict is stored in `draft_notes.conflicts`. Calling again with `confirm_conflict: true` resolves it (`conflict_resolved: true`, `unresolved_conflict_fields: []`).
+
+Resume response: includes `resumed_from` (old draft interaction id, or null).
+
 Effect: creates a `visits` row with `status = 'draft'`, `source = 'tool_draft'` for the `interaction_id` (or appends a note to the existing draft). Repeated calls with the same `interaction_id` append to `draft_notes.notes`. If the visit is already `completed`, the note is appended to `draft_notes` but the status and summary stay unchanged. If `interaction_id` is missing, a `draft-...` ID is generated and returned.
 
 Response: `{ "ok": true, "draft": true, "visit_id": 4, "interaction_id": "...", "household_id": "hh-demo-pregnancy", "case_type": "pregnancy", "visit_status": "draft", "notes_saved": 1, "generated_interaction_id": false, "speak": "..." }`.
@@ -192,6 +214,7 @@ Processing:
    - `visit_summary`: required, non-empty.
    - `interaction_transcript`: must be an array.
    - `red_flags_hit`: optional (comma string, JSON array, or `none`). Valid rule IDs for the flow are unioned with the deterministic result from `check_red_flags` on the observations; unknown IDs are dropped.
+   - Batch 2 optional fields: `member` (string, stored as `member_name`), `actions_advised` (string or string array, stored as text), `conflict_confirmed` (yes/no or boolean). Malformed `member` -> `member_invalid`; malformed `actions_advised` -> `actions_advised_malformed`. If the existing draft for this interaction has an unresolved dictated conflict and `conflict_confirmed` is not yes/true -> `conflict_unconfirmed`. All three make the summary pending.
 5. If any check fails: visit is stored (`status = 'completed'`), `raw_transcript` and `raw_payload` are stored, summary row is written with `status = 'pending'` and `pending_reason` listing the issue codes (for example `case_type_invalid; observations_malformed; disposition_invalid`), partial valid fields are kept, and no follow-up is created.
 6. If all checks pass: summary `status = 'final'`, `red_flags_hit` stored, and one `follow_ups` row is created when `follow_up_date` is present.
 7. Household link: `household_id` from variables if it exists in the DB, else resolved from `user_phone_number` (household contact phone, or worker phone mapped to exactly one household), else `null`. The call record is stored either way.
@@ -210,9 +233,14 @@ Success response:
   "pending_reason": null,
   "issues": [],
   "red_flags_hit": [],
-  "follow_up_id": 4
+  "follow_up_id": 4,
+  "member_name": "Sunita Devi",
+  "actions_advised": "Next ANC visit to be confirmed",
+  "follow_up_rule": { "rule_id": "pregnancy_clear_next_anc", "interval_days": null, "due": "worker_confirmed", "due_date": null, "interval_text": "...", "severity": "none", "sources": ["S3"] }
 }
 ```
+
+`follow_up_rule` is the deterministic rule from `src/flows/flows.json` for the flow and red-flag outcome. The follow-up row is created when the summary is `final` and `follow_up_date` is valid. The dashboard API returns it from `/api/follow-ups`.
 
 ## 4. Dashboard API (no frontend in this batch)
 

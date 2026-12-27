@@ -24,10 +24,16 @@
       "household_address": "household_address",
       "last_visit_date": "last_visit_date",
       "last_visit_summary": "last_visit_summary",
+      "last_visit_key_facts": "last_visit_key_facts",
       "pending_follow_ups": "pending_follow_ups",
+      "disambiguation_question": "disambiguation_question",
+      "draft_visit_pending": "draft_visit_pending",
+      "draft_interaction_id": "draft_interaction_id",
+      "draft_notes_summary": "draft_notes_summary",
+      "draft_saved_at": "draft_saved_at",
       "recall_context": "recall_context"
     },
-    "notes": "Always returns HTTP 200 with defaults for unknown callers. No auth header is required by this endpoint because it only returns data for the caller's own phone number and never writes."
+    "notes": "Always returns HTTP 200 with defaults for unknown callers. No auth header is required by this endpoint because it only returns data for the caller's own phone number and never writes. The response carries second-visit recall (last visit facts + pending follow-ups), one disambiguation question when the phone maps to more than one household, and the pending draft visit from a dropped earlier call."
   },
   "on_end": {
     "name": "sakhi_call_end_hook",
@@ -41,7 +47,7 @@
       "Sarvam-Timestamp: <unix seconds or milliseconds>"
     ],
     "body": ["interaction_id", "user_phone_number", "agent_phone_number", "duration", "final_agent_variables", "output_agent_variables", "start_datetime", "end_datetime", "interaction_transcript", "metadata"],
-    "notes": "The same endpoint serves the on-end hook and the stored webhook. It requires a valid Sarvam-Signature and a Sarvam-Timestamp within 5 minutes. Use the saved webhook (Settings -> Webhooks) if the on-end hook cannot sign. Deliveries are idempotent on interaction_id."
+    "notes": "The same endpoint serves the on-end hook and the stored webhook. It requires a valid Sarvam-Signature and a Sarvam-Timestamp within 5 minutes. Use the saved webhook (Settings -> Webhooks) if the on-end hook cannot sign. Deliveries are idempotent on interaction_id. Output variables must include case_type, household_id, member, observations, red_flags_hit, actions_advised, visit_summary, disposition, follow_up_date and conflict_confirmed."
   },
   "saved_webhook": {
     "name": "sakhi_post_call_webhook",
