@@ -1,0 +1,34 @@
+{
+  "name": "Sakhi - ASHA voice copilot",
+  "description": "Phone-first voice copilot for ASHA workers. Guides household visit checks, checks red flags from a fixed rule table, saves dictated notes and hands off red-flag referrals to PHC.",
+  "platform": "Sarvam Voice Agents (Samvaad)",
+  "models": {
+    "asr": "Saaras v4",
+    "llm": "sarvam-105b-conversations",
+    "tts": "Bulbul"
+  },
+  "languages": ["en-IN", "hi-IN", "bn-IN"],
+  "language_note": "English, Hindi and Bengali. The agent follows the caller's language and allows Hinglish / Banglish code-switching. No other languages in Batch 1.",
+  "channel": "Inbound phone number rented from Sarvam",
+  "voice_guidance": "Choose one Bulbul voice that is clear and natural in en-IN, hi-IN and bn-IN. Speak slowly. Keep pauses short.",
+  "files": {
+    "instruction": "agent/instruction.md",
+    "greeting": "agent/greeting.md",
+    "input_variables": "agent/variables.input.json",
+    "output_variables": "agent/variables.output.json",
+    "tools": ["agent/tools/get_household_context.json", "agent/tools/check_red_flags.json", "agent/tools/save_visit_note.json"],
+    "hooks": "agent/hooks.json",
+    "knowledge_base": [
+      "agent/knowledge-base/role-and-guardrails.md",
+      "agent/knowledge-base/pregnancy-danger-signs.md",
+      "agent/knowledge-base/child-fever-danger-signs.md",
+      "agent/knowledge-base/bp-followup.md"
+    ],
+    "tests": "agent/tests/test-cases.md"
+  },
+  "call_goal": {
+    "successful_when": "disposition != no_visit",
+    "note": "A completed visit check with a final disposition. A red-flag referral to PHC is a successful outcome too."
+  },
+  "version": "batch-1-2026-12-27"
+}

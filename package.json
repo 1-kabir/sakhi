@@ -1,0 +1,18 @@
+{
+  "name": "sakhi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sakhi backend core: voice copilot hooks and tools for ASHA workers (HackTheCure 2026)",
+  "license": "UNLICENSED",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.9.0"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

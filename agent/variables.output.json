@@ -1,0 +1,42 @@
+{
+  "description": "Output variables to create on the Variables -> Output tab in the Sarvam console. These are extracted after the call and sent back in final_agent_variables and output_agent_variables to POST /hooks/call-end.",
+  "variables": [
+    {
+      "name": "case_type",
+      "type": "Enum",
+      "enum_values": ["pregnancy", "child_fever", "bp_followup"],
+      "extraction_prompt": "The visit flow. Use exactly one of: pregnancy (pregnancy check, ANC or postnatal), child_fever (sick child with fever) or bp_followup (blood pressure follow-up). If the call did not complete any visit check, still choose the flow the worker started with."
+    },
+    {
+      "name": "household_id",
+      "type": "String",
+      "extraction_prompt": "The household ID used in this call, for example hh-demo-pregnancy, from the get_household_context result or from what the worker said. If no household ID was known, return an empty string."
+    },
+    {
+      "name": "observations",
+      "type": "String",
+      "extraction_prompt": "Return a JSON object of the signs the worker reported in this call. Use only these keys for the flow. pregnancy: convulsions, vaginal_bleeding, severe_headache_blurred_vision, swelling_face_hands, reduced_fetal_movement, leaking_before_term, severe_abdominal_pain, difficulty_breathing, high_fever (true/false) and bp_systolic, bp_diastolic (numbers, only if a reading was given). child_fever: age_months (number), convulsions, not_able_to_drink, vomits_everything, lethargic_unconscious, chest_indrawing, stridor, difficulty_breathing (true/false), resp_rate (breaths per minute, number), fever_days (number). bp_followup: bp_systolic, bp_diastolic (numbers), severe_headache, blurred_vision, chest_pain, breathlessness, convulsions, weakness_numbness (true/false). A sign the worker said 'no' to is false. Do not include a key the worker did not answer. Output only JSON, no other text. Example: {\"convulsions\": false, \"vaginal_bleeding\": false}."
+    },
+    {
+      "name": "red_flags_hit",
+      "type": "String",
+      "extraction_prompt": "The rule ids returned by the check_red_flags tool in this call, comma separated, for example preg_convulsions or bp_systolic_160. Write exactly the ids from the tool result. If the tool returned red_flag false, or was never called, write none."
+    },
+    {
+      "name": "visit_summary",
+      "type": "String",
+      "extraction_prompt": "A 2 to 3 sentence summary of the visit in simple English: who was checked, the key signs or readings (numbers copied exactly), any red flag found, and what the worker was told to do next. Do not include a diagnosis, a medicine name or a dose. If the call ended before any check, write a short sentence saying the visit check was not completed."
+    },
+    {
+      "name": "disposition",
+      "type": "Enum",
+      "enum_values": ["referred_phc", "follow_up_scheduled", "visit_completed", "no_visit"],
+      "extraction_prompt": "The outcome of the call. referred_phc: a red flag was found or the worker was told to refer the person to PHC. follow_up_scheduled: the visit check was completed and a next follow-up date was agreed. visit_completed: the visit check was completed with no referral and no later follow-up needed. no_visit: the call did not complete a visit check (wrong person, dropped call, worker only asked a question)."
+    },
+    {
+      "name": "follow_up_date",
+      "type": "String",
+      "extraction_prompt": "The next follow-up date as YYYY-MM-DD. Use the date agreed with the worker. If no date was agreed: use today's date for referred_phc, and today plus 7 days for follow_up_scheduled or visit_completed. For no_visit, use today's date. Always return a valid date in YYYY-MM-DD format."
+    }
+  ]
+}

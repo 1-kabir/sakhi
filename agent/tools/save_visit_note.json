@@ -1,0 +1,40 @@
+{
+  "name": "save_visit_note",
+  "description": "Save dictated visit observations mid-call as a draft visit. Call this as soon as the worker dictates a note or reports key signs, and again after a red-flag referral. If the call drops, the draft visit and note are kept. Safe to call more than once in the same call: notes are appended to the same draft visit (keyed by Interaction ID).",
+  "when_to_run": "During conversation",
+  "endpoint": {
+    "method": "POST",
+    "path": "/tools/save_visit_note",
+    "url_in_console": "https://<sakhi-backend-host>/tools/save_visit_note"
+  },
+  "auth": {
+    "type": "bearer",
+    "header": "Authorization: Bearer <SAKHI_TOOL_TOKEN>",
+    "console_secret_name": "SAKHI_TOOL_TOKEN"
+  },
+  "max_wait_seconds": 6,
+  "if_it_fails": "Say: I could not save the note right now. Please repeat the note once before the call ends.",
+  "body": [
+    { "field": "interaction_id", "value": "Call-context variable Interaction ID" },
+    { "field": "user_identifier", "value": "Call-context variable User Identifier" },
+    { "field": "household_id", "value": "Agent variable household_id. Empty string if unknown." },
+    { "field": "case_type", "value": "pregnancy, child_fever or bp_followup" },
+    { "field": "notes", "value": "The dictated note as plain text, in the language the worker spoke it." },
+    { "field": "observations", "value": "Optional JSON object of the signs so far (same keys as check_red_flags)." },
+    { "field": "call_transcript", "value": "Call-context variable Call Transcript" },
+    { "field": "call_length", "value": "Call-context variable Call Length" }
+  ],
+  "request_example": {
+    "interaction_id": "20261227/abc-123",
+    "user_identifier": "+919900000001",
+    "household_id": "hh-demo-pregnancy",
+    "case_type": "pregnancy",
+    "notes": "Sunita, 28 weeks. No bleeding, no fits, no swelling. Baby moving normally.",
+    "observations": { "convulsions": false, "vaginal_bleeding": false, "swelling_face_hands": false, "reduced_fetal_movement": false },
+    "call_transcript": [],
+    "call_length": 75
+  },
+  "response_fields_used_by_agent": ["ok", "draft", "visit_id", "interaction_id", "visit_status", "notes_saved", "speak"],
+  "response_template": "Say the speak field briefly. If ok is false, ask the worker to repeat the note and call the tool again.",
+  "notes": "The visit stays in status draft until the call-end webhook arrives with the same interaction_id. The webhook then completes the same visit record and adds the summary."
+}

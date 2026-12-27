@@ -1,0 +1,42 @@
+{
+  "name": "get_household_context",
+  "description": "Load recall context for a household before or during the visit: household details, members, last completed visit summary, recent visits and pending follow-ups. Call this when the household is identified, or to check pending follow-ups. Use the result to avoid asking questions the worker already answered on a past visit.",
+  "when_to_run": "During conversation",
+  "endpoint": {
+    "method": "POST",
+    "path": "/tools/get_household_context",
+    "url_in_console": "https://<sakhi-backend-host>/tools/get_household_context"
+  },
+  "auth": {
+    "type": "bearer",
+    "header": "Authorization: Bearer <SAKHI_TOOL_TOKEN>",
+    "console_secret_name": "SAKHI_TOOL_TOKEN"
+  },
+  "max_wait_seconds": 6,
+  "if_it_fails": "Say: I could not load the household records now. Please continue the visit and I will save the note again.",
+  "body": [
+    { "field": "household_id", "value": "Agent variable household_id (from call-start or what the worker said). Empty string if unknown." },
+    { "field": "user_identifier", "value": "Call-context variable User Identifier (caller phone number)" },
+    { "field": "household_name", "value": "Household name if the worker said it. Empty string if none." },
+    { "field": "interaction_id", "value": "Call-context variable Interaction ID" },
+    { "field": "call_transcript", "value": "Call-context variable Call Transcript" },
+    { "field": "call_length", "value": "Call-context variable Call Length" }
+  ],
+  "request_example": {
+    "household_id": "hh-demo-pregnancy",
+    "user_identifier": "+919900000001",
+    "household_name": "",
+    "interaction_id": "20261227/abc-123",
+    "call_transcript": [],
+    "call_length": 12
+  },
+  "response_fields_used_by_agent": ["ok", "found", "needs_household", "speak", "household.name", "household.case_type", "members", "last_visit_summary", "pending_follow_ups"],
+  "response_template": "Speak the tool's speak field. Use household.name, last_visit_summary and pending_follow_ups to guide the visit. If found is false, say you could not find the household and continue as a new household.",
+  "save_reply_into_variables": [
+    { "response_field": "household.id", "agent_variable": "household_id" },
+    { "response_field": "household.name", "agent_variable": "household_name" },
+    { "response_field": "household.case_type", "agent_variable": "household_case_type" },
+    { "response_field": "last_visit_summary", "agent_variable": "last_visit_summary" }
+  ],
+  "notes": "Graceful failure: HTTP 200 with ok=false and a speak field on bad input or internal errors. HTTP 401 when the bearer token is missing or wrong."
+}
