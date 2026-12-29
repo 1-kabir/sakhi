@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light only">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Sakhi is a phone-first voice copilot for ASHA health workers, with a live supervisor dashboard for ANM and PHC teams.">
+  <title>Sakhi · Phone-first voice copilot for ASHA workers</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/landing.css">
+</head>
+<body class="landing-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="site-brand" href="/" aria-label="Sakhi home">
+        <span class="brand-mark" aria-hidden="true">स</span>
+        <span class="site-brand-name">Sakhi</span>
+        <span class="site-brand-hi hindi" aria-hidden="true">सखी</span>
+      </a>
+      <nav class="site-nav" aria-label="Page sections">
+        <a href="#problem">The problem</a>
+        <a href="#how">How it works</a>
+        <a href="#dashboard">The dashboard</a>
+        <a href="#video">Walkthrough</a>
+      </nav>
+      <div class="header-actions">
+        <a class="header-signin" href="/login">Sign in</a>
+        <a class="btn btn-primary btn-sm header-cta" href="/dashboard/">Open dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <div class="kicker mono reveal">Phone-first voice copilot for ASHA workers</div>
+          <h1 class="hero-title reveal" style="--d:60ms">She calls a number. Sakhi runs the checklist, flags danger signs, and writes the summary.</h1>
+          <p class="hero-lede reveal" style="--d:120ms">A live view for the ANM or PHC supervisor: follow-ups due, red-flag referrals, household memory and every Sakhi call transcript. The ASHA worker needs no app to install. The family needs no login.</p>
+          <div class="hero-ctas reveal" style="--d:180ms">
+            <a class="btn btn-primary btn-lg" href="/dashboard/">Open the supervisor dashboard
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
+            <a class="text-link" href="#how">See how a call works</a>
+          </div>
+          <p class="hero-note reveal" style="--d:240ms"><strong>Decision support only. Not a medical device.</strong> Guidance and referral prompts, never a diagnosis or a dose.</p>
+        </div>
+
+        <div class="hero-visual reveal" style="--d:140ms">
+          <div class="shot shot-back" aria-hidden="true">
+            <img src="/screenshots/all-households.png" alt="" width="1440" height="1100" loading="lazy">
+          </div>
+          <figure class="shot shot-front">
+            <div class="shot-bar" aria-hidden="true">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+              <span class="shot-url mono">sakhi · supervisor dashboard</span>
+            </div>
+            <div class="shot-img">
+              <img src="/screenshots/overview.png" alt="Sakhi dashboard overview: a red-flag referral, follow-ups due sorted by date, and today's visits" width="1440" height="1000">
+            </div>
+            <figcaption>Overview: red-flag referral first, follow-ups due sorted by date, today's visits.</figcaption>
+          </figure>
+          <div class="hero-sticker">
+            <span class="sticker-dot" aria-hidden="true"></span>
+            <div>
+              <strong>Updates within seconds</strong>
+              <span>The dashboard polls the API without a manual refresh.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fact band -->
+    <section class="fact-band on-dark" aria-label="Sakhi at a glance">
+      <div class="wrap fact-grid">
+        <div class="fact"><span class="fact-num">3</span><span class="fact-label">spoken visit flows<br>pregnancy · child fever · BP follow-up</span></div>
+        <div class="fact"><span class="fact-num">32</span><span class="fact-label">deterministic red-flag rules<br>with a source key for each rule</span></div>
+        <div class="fact"><span class="fact-num">0</span><span class="fact-label">apps for the ASHA worker<br>a normal phone call is enough</span></div>
+        <div class="fact"><span class="fact-num">3 s</span><span class="fact-label">dashboard poll interval<br>new calls appear with no refresh</span></div>
+      </div>
+    </section>
+
+    <!-- Problem -->
+    <section class="section" id="problem">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="section-kicker mono">01 — The problem</div>
+          <h2 class="section-title">A phone is already in the worker's hand. The checklist, the referral and the record should be too.</h2>
+        </div>
+
+        <div class="problem-grid">
+          <article class="stat-card reveal">
+            <div class="stat-big">1.03 million</div>
+            <p class="stat-copy">ASHA workers in position across India as on 30 June 2025. They carry household visits, danger-sign checks and follow-up into the community.</p>
+            <a class="source-link mono" href="https://www.mohfw-dohfw.gov.in/static/uploads/2026/06/cb5989724e38171c770da36265e9161a.pdf" target="_blank" rel="noopener noreferrer">[S1] MoHFW Annual Report 2025-26 ↗</a>
+          </article>
+          <article class="stat-card reveal" style="--d:80ms">
+            <div class="stat-big">1 per 1,000</div>
+            <p class="stat-copy">The national norm is one ASHA per 1,000 population. In tribal, hilly and desert areas the norm can be relaxed to one ASHA per habitation.</p>
+            <a class="source-link mono" href="https://nhm.gov.in/index1.php?lang=1&level=2&lid=249&sublinkid=176" target="_blank" rel="noopener noreferrer">[S2] NHM ASHA Support Mechanism ↗</a>
+          </article>
+          <article class="stat-card stat-quote reveal" style="--d:160ms">
+            <blockquote>“The presence of even one general danger sign is enough to indicate a severe disease. A danger sign calls for immediate referral.”</blockquote>
+            <a class="source-link mono" href="https://nhm.gov.in/images/pdf/communisation/asha/book-no-7.pdf" target="_blank" rel="noopener noreferrer">[S5] NHM ASHA Module 7 ↗</a>
+          </article>
+        </div>
+
+        <div class="problem-copy reveal">
+          <p>A new app is another login, another training day and another thing to install. A missed danger sign can delay a referral. A follow-up kept only in memory or on paper can drop.</p>
+          <p><strong>Sakhi fits the job the worker already does.</strong> The worker calls a number. Sakhi asks one question at a time, checks danger signs against a fixed rule table, recalls the household's last visit, and writes a structured record for the supervisor. No app. No diagnosis. No dose.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section section-tinted" id="how">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="section-kicker mono">02 — How it works</div>
+          <h2 class="section-title">Call → guidance → summary.</h2>
+          <p class="section-lede">Three steps run the same way on every visit, in English, Hindi or Bengali — including Hinglish and Banglish.</p>
+        </div>
+
+        <div class="steps">
+          <article class="step reveal">
+            <div class="step-num mono">01</div>
+            <h3 class="step-title">Call</h3>
+            <p class="step-copy">The ASHA worker dials the Sakhi number. Sakhi recognises her and recalls the household: the last visit, key facts and pending follow-ups. If her number maps to more than one household, Sakhi asks one question and never guesses.</p>
+            <ul class="step-list">
+              <li>No app, no new login for the worker</li>
+              <li>Dropped call? The draft visit is kept and offered for resume</li>
+              <li>Conflicting dictated answers? Sakhi reads them back for confirmation</li>
+            </ul>
+          </article>
+          <article class="step reveal" style="--d:90ms">
+            <div class="step-num mono">02</div>
+            <h3 class="step-title">Guidance</h3>
+            <p class="step-copy">One question at a time. Danger-sign answers go through a fixed table of 32 red-flag rules with source keys — the language model does not decide a red flag. A hit returns a referral script: refer to PHC now or today, tell the family, arrange transport.</p>
+            <ul class="step-list">
+              <li>Pregnancy check, child fever triage, BP follow-up</li>
+              <li>Urgent: refer to PHC now · Refer: refer to PHC today</li>
+              <li>Ambulance transport on 108 or 102 if needed</li>
+              <li>Never a medicine name or dose</li>
+            </ul>
+          </article>
+          <article class="step reveal" style="--d:180ms">
+            <div class="step-num mono">03</div>
+            <h3 class="step-title">Summary</h3>
+            <p class="step-copy">When the call ends, a signed webhook writes the visit, structured summary and follow-up. The supervisor sees it within seconds — with the transcript, structured observations and household history. If extraction is incomplete, the summary stays pending and the call record is kept.</p>
+            <ul class="step-list">
+              <li>Signed and verified call-end webhook</li>
+              <li>Pending summary keeps the raw transcript and payload</li>
+              <li>Follow-ups created from the flow's interval rule</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="shot-strip">
+          <figure class="shot-card reveal">
+            <div class="shot-bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="shot-url mono">red-flag referral</span></div>
+            <div class="shot-img"><img src="/screenshots/red-flag-referral.png" alt="Red-flag referral panel in the Sakhi dashboard showing the danger sign and referral action" loading="lazy" width="1440" height="560"></div>
+            <figcaption>A red-flag hit lands at the top of the supervisor's overview, with the rules that fired.</figcaption>
+          </figure>
+          <figure class="shot-card reveal" style="--d:90ms">
+            <div class="shot-bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="shot-url mono">household record</span></div>
+            <div class="shot-img"><img src="/screenshots/household-record.png" alt="Household detail page in the Sakhi dashboard with structured summary and call tabs" loading="lazy" width="1440" height="900"></div>
+            <figcaption>Each household record shows the structured summary, who visited and what was learned.</figcaption>
+          </figure>
+          <figure class="shot-card reveal" style="--d:180ms">
+            <div class="shot-bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="shot-url mono">call transcript</span></div>
+            <div class="shot-img"><img src="/screenshots/household-transcript.png" alt="Sakhi call transcript in the household record page" loading="lazy" width="900" height="620"></div>
+            <figcaption>The full Sakhi call transcript stays attached to the visit for review.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Inside the dashboard -->
+    <section class="section" id="dashboard">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="section-kicker mono">03 — Inside the dashboard</div>
+          <h2 class="section-title">Built for the supervisor's desk, not a data dump.</h2>
+          <p class="section-lede">A supervisor managing 20 to 25 ASHAs should see the referral first, then the follow-ups due, then the day's visits. Every number on screen comes from the live dashboard API.</p>
+        </div>
+
+        <div class="feature-row">
+          <div class="feature-copy reveal">
+            <div class="feature-index mono">A · Overview</div>
+            <h3 class="feature-title">Start with the referral, not the inbox.</h3>
+            <p class="feature-text">Red-flag referrals sit at the top of the page on a solid red panel — impossible to scroll past. Below them, every follow-up that is due today or overdue, sorted by due date. Then today's visits, newest first, with the ASHA worker, flow and disposition.</p>
+            <ul class="feature-list">
+              <li>Red-flag referrals with the rule labels that fired</li>
+              <li>Follow-ups due and overdue, sorted by due date</li>
+              <li>Today's visits with pending-summary warnings</li>
+            </ul>
+          </div>
+          <figure class="shot-card feature-shot reveal" style="--d:100ms">
+            <div class="shot-bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="shot-url mono">follow-ups due</span></div>
+            <div class="shot-img"><img src="/screenshots/followups-due.png" alt="Follow-ups due panel in the Sakhi dashboard with an overdue follow-up in red" loading="lazy" width="1200" height="520"></div>
+            <figcaption>Follow-ups due today and overdue, sorted by due date with the ASHA worker on each row.</figcaption>
+          </figure>
+        </div>
+
+        <div class="feature-row feature-row-reverse">
+          <div class="feature-copy reveal">
+            <div class="feature-index mono">B · All households</div>
+            <h3 class="feature-title">Every household and ASHA worker in one table.</h3>
+            <p class="feature-text">A searchable table of all households on file. Each row shows the ASHA worker, the flow, visit count, follow-ups due, last visit, red flags and the latest memory. Open any row to read the learned facts, visit history and call transcript without leaving the table.</p>
+            <ul class="feature-list">
+              <li>Search by household, ASHA worker, phone or village</li>
+              <li>Follow-ups due at a glance, overdue in red</li>
+              <li>Expand a row for memory, history and transcripts</li>
+            </ul>
+          </div>
+          <figure class="shot-card feature-shot reveal" style="--d:100ms">
+            <div class="shot-bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="shot-url mono">all households</span></div>
+            <div class="shot-img"><img src="/screenshots/all-households.png" alt="All households table in the Sakhi dashboard with an expanded row showing memory, history and transcript" loading="lazy" width="1440" height="1100"></div>
+            <figcaption>All households with follow-ups due, memory, history and transcripts per household.</figcaption>
+          </figure>
+        </div>
+
+        <div class="feature-row">
+          <div class="feature-copy reveal">
+            <div class="feature-index mono">C · Household detail</div>
+            <h3 class="feature-title">The whole visit, on one page.</h3>
+            <p class="feature-text">Visit count, who visited, what was learned, the structured summary, the Sakhi call transcript and the household's history and memory. Switch between visits to compare what changed from call to call.</p>
+            <ul class="feature-list">
+              <li>Visit count and every ASHA worker who visited</li>
+              <li>Structured summary with disposition and pending reason</li>
+              <li>All-time facts learned and red flags on record</li>
+              <li>Sakhi call transcript for each visit</li>
+            </ul>
+          </div>
+          <figure class="shot-card feature-shot reveal" style="--d:100ms">
+            <div class="shot-bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="shot-url mono">household record</span></div>
+            <div class="shot-img"><img src="/screenshots/household-memory.png" alt="Household detail page with history and memory timeline in the Sakhi dashboard" loading="lazy" width="1440" height="1000"></div>
+            <figcaption>Household detail: who visited, what was learned, summary, transcript, history and memory.</figcaption>
+          </figure>
+        </div>
+
+        <div class="live-banner reveal">
+          <div class="live-banner-copy">
+            <div class="section-kicker mono">Live by default</div>
+            <h3 class="live-banner-title">No refresh button. No stale screen.</h3>
+            <p>The dashboard polls the API every 3 seconds. When a call ends, the new visit, follow-up or red flag slides in with a soft reveal. If the backend cannot be reached, the dashboard says so plainly and keeps retrying.</p>
+            <div class="live-banner-points">
+              <span>● Live status in the top bar</span>
+              <span>● Honest backend-down error state</span>
+              <span>● Collapsible sidebar on desktop, bottom nav on mobile</span>
+            </div>
+          </div>
+          <figure class="phone-shot reveal">
+            <div class="phone-frame">
+              <img src="/screenshots/mobile-overview.png" alt="Sakhi dashboard on a mobile screen with bottom navigation" loading="lazy" width="390" height="844">
+            </div>
+            <figcaption>Mobile web: two primary tabs and sign out at the bottom.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Guardrails -->
+    <section class="section guardrails on-dark" aria-labelledby="guardrails-title">
+      <div class="wrap guardrails-grid">
+        <div class="reveal">
+          <div class="section-kicker mono">Guardrails</div>
+          <h2 class="section-title section-title-light" id="guardrails-title">What Sakhi will not do.</h2>
+          <p class="guardrails-lede">Sakhi is decision support for trained health workers. The guardrails are part of the product, not a footnote.</p>
+        </div>
+        <ul class="guardrail-list reveal" style="--d:100ms">
+          <li><span class="mark">✕</span><div><strong>No diagnosis.</strong><span>Sakhi never names a disease as a diagnosis.</span></div></li>
+          <li><span class="mark">✕</span><div><strong>No medicine name or dose.</strong><span>Referral and guidance only. A red flag means refer to PHC.</span></div></li>
+          <li><span class="mark">✕</span><div><strong>No silent guessing.</strong><span>An ambiguous worker phone gets one question, never a guess.</span></div></li>
+          <li><span class="mark">✕</span><div><strong>No lost call.</strong><span>If extraction fails, the summary is pending and the transcript is kept.</span></div></li>
+          <li><span class="mark">✓</span><div><strong>Transport prompt when needed.</strong><span>Help the family call 108 or 102 for an ambulance in an emergency.</span></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Video slot -->
+    <section class="section" id="video">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="section-kicker mono">Walkthrough</div>
+          <h2 class="section-title">See a visit from ring to record.</h2>
+          <p class="section-lede">A short screen walkthrough will sit here: one call, the checklist, the red-flag check, and the record arriving on the supervisor's dashboard.</p>
+        </div>
+        <div class="video-slot reveal" role="group" aria-label="Walkthrough video slot, video not added yet">
+          <div class="video-slot-inner">
+            <span class="video-play" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+            </span>
+            <div class="video-slot-title">Walkthrough video</div>
+            <div class="video-slot-text">Video coming soon · slot reserved for a short walkthrough recording</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="section cta-section">
+      <div class="wrap">
+        <div class="cta-card reveal">
+          <div>
+            <div class="section-kicker mono">Supervisor dashboard</div>
+            <h2 class="cta-title">Open the desk your ASHAs report to.</h2>
+            <p class="cta-text">Follow-ups due, red-flag referrals, household memory and call transcripts — live from the Sakhi backend.</p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn-primary btn-lg" href="/dashboard/">Open the supervisor dashboard</a>
+            <a class="btn btn-lg" href="/login">Sign in</a>
+            <p class="cta-note">Pilot build: any name and password enter the dashboard.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a class="site-brand" href="/" aria-label="Sakhi home">
+          <span class="brand-mark brand-mark-sm" aria-hidden="true">स</span>
+          <span class="site-brand-name">Sakhi</span>
+        </a>
+        <p class="footer-disclaimer"><strong>Decision support only. Not a medical device.</strong> Sakhi gives guidance and referral prompts for trained ASHA workers, never a diagnosis or a dose. In an emergency, call 108 or 102 for an ambulance.</p>
+        <p class="footer-event">Built for HackTheCure 2026 · Healthcare Access &amp; Equity track.</p>
+      </div>
+      <div class="footer-col">
+        <h3 class="mono">Explore</h3>
+        <a href="/dashboard/">Supervisor dashboard</a>
+        <a href="/login">Sign in</a>
+        <a href="#problem">The problem</a>
+        <a href="#how">How it works</a>
+        <a href="https://github.com/1-kabir/sakhi" target="_blank" rel="noopener noreferrer">Source repository ↗</a>
+      </div>
+      <div class="footer-col">
+        <h3 class="mono">Sources</h3>
+        <a href="https://www.mohfw-dohfw.gov.in/static/uploads/2026/06/cb5989724e38171c770da36265e9161a.pdf" target="_blank" rel="noopener noreferrer">[S1] MoHFW Annual Report 2025-26 ↗</a>
+        <a href="https://nhm.gov.in/index1.php?lang=1&level=2&lid=249&sublinkid=176" target="_blank" rel="noopener noreferrer">[S2] NHM ASHA Support Mechanism ↗</a>
+        <a href="https://nhm.gov.in/images/pdf/communisation/asha/book-no-7.pdf" target="_blank" rel="noopener noreferrer">[S5] NHM ASHA Module 7 ↗</a>
+        <a href="https://nhm.gov.in/images/pdf/programmes/maternal-health/guidelines/Guidance_Note_on_optimizing_post_natal_care.pdf" target="_blank" rel="noopener noreferrer">[S8] NHM transport guidance ↗</a>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <span>Sakhi · supervisor dashboard and landing</span>
+      <span>White, black, red for alerts, green for submit.</span>
+    </div>
+  </footer>
+
+  <script src="/js/landing.js"></script>
+</body>
+</html>

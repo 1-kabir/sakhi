@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light only">
+  <meta name="theme-color" content="#ffffff">
+  <title>Sakhi · Supervisor dashboard</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <script src="/dashboard/config.js"></script>
+</head>
+<body class="dash-body">
+  <a class="skip-link" href="#view">Skip to content</a>
+  <div class="app-shell" id="shell">
+    <aside class="sidebar" aria-label="Dashboard navigation">
+      <div class="sidebar-inner">
+        <a class="brand" href="/dashboard/" data-link aria-label="Sakhi supervisor dashboard home">
+          <span class="brand-mark" aria-hidden="true">स</span>
+          <span class="brand-copy">
+            <span class="brand-name">Sakhi</span>
+            <span class="brand-sub">Supervisor desk</span>
+          </span>
+        </a>
+        <div class="side-label">Workspace</div>
+        <nav class="side-nav" aria-label="Primary">
+          <a class="side-link" href="/dashboard/" data-link data-nav="overview">
+            <span data-icon="overview"></span>
+            <span class="nav-label">Overview</span>
+          </a>
+          <a class="side-link" href="/dashboard/all" data-link data-nav="all">
+            <span data-icon="all"></span>
+            <span class="nav-label">All households</span>
+          </a>
+        </nav>
+        <div class="sidebar-spacer"></div>
+        <button class="side-collapse" id="collapse-btn" type="button" aria-pressed="false" aria-label="Collapse sidebar">
+          <span data-icon="sidebar"></span>
+          <span class="nav-label">Collapse sidebar</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <a class="topbar-mobile-brand" href="/dashboard/" data-link aria-label="Sakhi dashboard home">
+          <span class="brand-mark" aria-hidden="true">स</span>
+          <span>Sakhi</span>
+        </a>
+        <span class="topbar-kicker" id="topbar-kicker">Supervisor desk</span>
+        <div class="topbar-right">
+          <div class="live-pill" id="live-pill" role="status" aria-live="polite" title="Updates by polling the dashboard API">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="live-label">Connecting</span>
+            <span class="live-time" id="live-time"></span>
+          </div>
+          <div class="user-chip" title="Signed in supervisor">
+            <span class="avatar" id="user-avatar">S</span>
+            <span class="user-name" id="user-name">Supervisor</span>
+          </div>
+          <button class="icon-btn" type="button" data-logout aria-label="Sign out" title="Sign out">
+            <span data-icon="logout"></span>
+          </button>
+        </div>
+      </header>
+
+      <main class="view" id="view" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    <a class="bottom-link" href="/dashboard/" data-link data-nav="overview">
+      <span data-icon="overview"></span>
+      <span>Overview</span>
+    </a>
+    <a class="bottom-link" href="/dashboard/all" data-link data-nav="all">
+      <span data-icon="all"></span>
+      <span>All</span>
+    </a>
+    <button class="bottom-link" type="button" data-logout>
+      <span data-icon="logout"></span>
+      <span>Sign out</span>
+    </button>
+  </nav>
+
+  <script src="/js/shared.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

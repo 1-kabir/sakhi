@@ -32,7 +32,7 @@ Sakhi does not replace the ASHA or the PHC. It gives the worker a short, spoken 
    - Conflicting dictated values: read-back question and confirmation before the note is final.
    - Dropped call: the draft visit is kept and can be resumed on the next call.
 4. **Tuned extraction**: 10 output variables (including `member`, `actions_advised`, `conflict_confirmed`) and 19 input variables. Missing or malformed extraction stores a **pending** summary, keeps the raw transcript and payload, and never loses the call record.
-5. **Dashboard API** (no UI in this repo): today's visits with red flags, visit detail (summary, transcript, history) and follow-ups due or overdue.
+5. **Supervisor dashboard and landing page**: a web UI served by the same Express app on `/`, `/login` and `/dashboard/*`, backed by the dashboard API. Overview (red-flag referrals first, follow-ups due sorted by due date, today's visits), all households and ASHA workers (follow-ups due, memory, history and transcripts per household), household detail (visit count, who visited, what was learned, structured summary, Sakhi call transcript, history and memory). The dashboard polls every 3 seconds with no manual refresh, shows an honest backend-down error state, and accepts any login (no real backend auth in this batch).
 6. **Language**: English (en-IN), Hindi (hi-IN), Bengali (bn-IN), including Hinglish and Banglish code-switching. No other languages in this batch.
 
 ## Architecture
@@ -135,7 +135,30 @@ Secrets come from env only and are never committed. See [.env.example](.env.exam
 | GET | `/api/visits?date=today&red_flag=true` | optional `DASHBOARD_TOKEN` | Visits for a date (default today) with red-flag flags. |
 | GET | `/api/visits/:id` | optional `DASHBOARD_TOKEN` | Visit detail: summary, transcript, household, members, history, follow-ups. |
 | GET | `/api/follow-ups?due=today` | optional `DASHBOARD_TOKEN` | Pending follow-ups due on or before a date, marked due or overdue. |
+| GET | `/api/households` | optional `DASHBOARD_TOKEN` | All households and ASHA workers with visit counts, follow-ups due and latest memory. |
+| GET | `/api/households/:id` | optional `DASHBOARD_TOKEN` | Full household record: members, visits with summaries and transcripts, workers, follow-ups and memory. |
+| GET | `/api/meta` | optional `DASHBOARD_TOKEN` | Flow labels, 32 red-flag rule labels and follow-up rules. |
+| GET | `/`, `/landing`, `/login`, `/dashboard/*` | none | Landing page, login page and supervisor dashboard (same origin as the API). |
 | GET | `/health` | none | Health check. |
+
+## Supervisor dashboard and landing (Batch 3)
+
+Start with `npm start` and open the URLs below on the same origin as the API.
+
+| Page | URL | What it shows |
+| --- | --- | --- |
+| Landing | `/` | Problem with cited stats [S1][S2][S5], call → guidance → summary, real dashboard screenshots, reserved video slot. No voice control. |
+| Login | `/login` | Accepts any name and password (no real backend auth); stores the display name in the browser. |
+| Overview | `/dashboard/` | Red-flag referrals at the top, follow-ups due sorted by due date, today's visits, live status. |
+| All households | `/dashboard/all` | Table of all households and ASHA workers: follow-ups due, memory, history and transcripts per household; search; expandable rows. |
+| Household detail | `/dashboard/household/:id` | Visit count, who visited, what was learned, structured summary, Sakhi call transcript, history and memory. |
+
+- **Live updates:** the dashboard polls the API every 3 seconds. Verified on the running dev server: a signed `call-end` webhook returned 200 and the new red-flag referral appeared in the overview after 924 ms with no refresh (`docs/screenshots/live-update-proof.png`).
+- **Backend-down state:** when the API is unreachable, the dashboard shows an honest error state and retries automatically (`docs/screenshots/backend-down.png`).
+- **Auth wiring:** if `DASHBOARD_TOKEN` is set, the same-origin page loads it from `/dashboard/config.js` and sends it as a bearer token on `/api/*` calls. Without `DASHBOARD_TOKEN`, local dev needs no token.
+- **Theme:** light only, white background, black text and borders. Red is used only for red-flag alerts, errors and overdue/destructive states; green only for submit/success.
+- **No internal seed labels in the UI:** seed rows keep their internal labels in the database; new API display fields and the UI clean them before rendering.
+- **Screenshots:** the landing page uses real dashboard captures from `public/screenshots/`; the review set (including live-update proof and backend-down state) is in `docs/screenshots/`.
 
 ### Sarvam call context accepted by the tools
 
@@ -159,7 +182,9 @@ src/
   webhook-signature.js             HMAC + timestamp verification
   routes/hooks.js                  /hooks/call-start, /hooks/call-end
   routes/tools.js                  /tools/*
-  routes/dashboard.js              /api/*
+  routes/dashboard.js              /api/* including /api/households and /api/meta
+  display.js                       clean internal seed labels from UI display fields
+public/                            landing, login, dashboard UI, self-hosted fonts, screenshots
 agent/                             exact inputs for the Sarvam console
   instruction.md, greeting.md      agent prompt and opening
   agent.config.json                name, languages, model stack, file index
@@ -170,9 +195,10 @@ agent/                             exact inputs for the Sarvam console
   tests/test-suite.json            10 simulated-call cases in Sarvam Tests API shape
   tests/test-cases.md              manual console checks + language checks
   README.md                        console setup guide
-test/*.test.js                     backend + config tests (Node test runner)
+test/*.test.js                     backend, config and dashboard UI tests (Node test runner)
 docs/
   specs/                           API, data model, agent config contracts
+  screenshots/                     dashboard, landing, live-update and error-state screenshots
   cost-model.md                    labelled cost estimate from Sarvam pricing
   devpost-draft.md                 submission draft (not submitted)
   pilot-plan.md                    adoption and pilot plan
@@ -187,20 +213,20 @@ SOURCES.md                         every stat, rule and interface source
 npm test
 ```
 
-Latest local run: **154 tests, 154 pass, 0 fail** (Node v24.22.1; run `npm test` to reproduce). Tests cover hooks, bearer auth, red-flag triggers for all 3 flows, webhook signature/timestamp/idempotency, malformed extraction, household memory, draft resume, conflicts, the dashboard API, flow/follow-up rules, agent-config consistency and knowledge-base citations.
+Latest local run: **166 tests, 166 pass, 0 fail** (Node v24.22.1; run `npm test` to reproduce). Tests cover hooks, bearer auth, red-flag triggers for all 3 flows, webhook signature/timestamp/idempotency, malformed extraction, household memory, draft resume, conflicts, the dashboard API, the household and meta APIs, served UI assets, flow/follow-up rules, agent-config consistency and knowledge-base citations.
 
 ## Status: what is proven, what is not
 
 | Item | Status | Evidence |
 | --- | --- | --- |
-| Backend behavior (hooks, tools, rules, memory, extraction, dashboard API) | **Proven locally** | `npm test`: 154/154 pass |
+| Backend behavior (hooks, tools, rules, memory, extraction, dashboard and household APIs) | **Proven locally** | `npm test`: 166/166 pass |
 | Local server starts and demo endpoints respond | **Proven locally** | `npm start` + `/health` + seeded demo calls |
 | Cost model arithmetic | **Estimate** | Official Sarvam pricing page, checked 27 Dec 2026 [S20] |
 | Real Sarvam phone call end to end | **Not proven** | Needs console setup. See [docs/sarvam-console-runbook.md](docs/sarvam-console-runbook.md) |
 | Sarvam simulated-call suite run and AI-judge grades | **Not proven** | Suite file exists; not yet run on the Sarvam platform |
 | Extraction quality on real speech | **Not proven** | Parser/validation is tested; real ASR + LLM output is untested |
 | Field use with ASHA workers | **Not proven** | No pilot, no testimonials, no usage statistics |
-| Dashboard UI | **Out of scope in this batch** | API only |
+| Supervisor dashboard and landing UI | **Built and verified locally** | `npm test`: 166/166 pass; screenshots in `docs/screenshots/`; live update after a signed webhook appeared in 924 ms; backend-down state and retry checked in the running UI |
 
 No public deployment. No real patient data. All demo households are fictional and labelled `[DEMO]`.
 
@@ -208,7 +234,7 @@ No public deployment. No real patient data. All demo households are fictional an
 
 - Event: HackTheCure 2026, Healthcare Access & Equity track (event window 27 Dec 2026 - 2 Jan 2027, from the project brief).
 - This is a work in progress during the event window.
-- Batch history: Batch 1 backend core and agent config (`feat/backend-core`, `26a9c51`); Batch 2 flows, household memory, tuned extraction and simulated-call suite (`feat/flows-memory`, `98e656a`); Batch 4a submission docs (`feat/submission-package`, docs only).
+- Batch history: Batch 1 backend core and agent config (`feat/backend-core`, `26a9c51`); Batch 2 flows, household memory, tuned extraction and simulated-call suite (`feat/flows-memory`, `98e656a`); Batch 4a submission docs (`feat/submission-package`, docs only); Batch 3 supervisor dashboard, household APIs and landing page (`feat/dashboard-landing`).
 - Not merged to `main`. Not deployed publicly. Nothing submitted externally.
 
 ## Disclaimer

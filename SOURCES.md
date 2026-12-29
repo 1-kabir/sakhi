@@ -197,7 +197,7 @@ These are facts about this repo and the event brief, not external claims. They a
 | --- | --- | --- |
 | Visit flows | 3 (`pregnancy`, `child_fever`, `bp_followup`) | `src/flows/flows.json`, `src/redflags/rules.json` |
 | Deterministic red-flag rules | 32 (pregnancy 11, child fever 11, BP follow-up 10) | rule-to-source table above; `src/redflags/rules.json` |
-| Backend tests | 154 tests, 154 pass, 0 fail (latest local run, Node v24.22.1) | `npm test` |
+| Backend and UI tests | 166 tests, 166 pass, 0 fail (latest local run, Node v24.22.1) | `npm test` |
 | Agent input variables | 19 | `agent/variables.input.json` |
 | Agent output variables | 10 | `agent/variables.output.json` |
 | API tools | 3 (`get_household_context`, `check_red_flags`, `save_visit_note`) | `agent/tools/*.json`, `src/routes/tools.js` |
