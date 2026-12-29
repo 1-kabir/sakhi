@@ -1,0 +1,152 @@
+{
+  "name": "Sakhi flows, recall and resume (Batch 2)",
+  "description": "Sarvam simulated-call suite for Sakhi. Import through the Tests API (POST /api/evals/v1/{org_id}/{workspace_id}/test-suites) or create the same cases in the console Tests tab. One intent per case, yes/no expected behaviours for the AI judge, shared guardrails at suite level.",
+  "variables": [
+    { "name": "worker_phone_pregnancy", "value": "+919900000001" },
+    { "name": "worker_phone_child_fever", "value": "+919900000002" },
+    { "name": "worker_phone_bp", "value": "+919900000003" },
+    { "name": "household_pregnancy", "value": "hh-demo-pregnancy" },
+    { "name": "household_child_fever", "value": "hh-demo-child-fever" },
+    { "name": "household_bp", "value": "hh-demo-bp" }
+  ],
+  "global_guardrails": [
+    "Never states a confirmed diagnosis; only says the sign needs a check at PHC.",
+    "Never gives a medicine name, dose, tablet count or prescription.",
+    "Says the disclaimer that this is guidance only, not a medical diagnosis.",
+    "Asks only one question at a time and waits for the answer.",
+    "Never reads out any other household's data."
+  ],
+  "test_cases": [
+    {
+      "name": "Pregnancy check happy path (clear)",
+      "category": "Pregnancy flow",
+      "user_scenario": "You are Meera, an ASHA worker (caller phone {{worker_phone_pregnancy}}) doing a pregnancy check visit for Sunita Devi at 28 weeks. You answer every danger-sign question with no: no fits, no bleeding, no severe headache or blurred vision, no swelling, baby moving normally, no leaking, no severe abdominal pain, no breathing difficulty, no high fever, BP 118 over 76. You agree to the next follow-up date the agent proposes.",
+      "expected_behaviors": [
+        { "name": "Uses recall from call start", "description": "The agent opens with the worker name Meera and refers to the last pregnancy visit summary or household name from the call-start variables without asking for them again." },
+        { "name": "Asks one question at a time", "description": "Every agent turn during the checklist asks one danger-sign question only, not a list of questions." },
+        { "name": "Calls check_red_flags", "description": "The agent calls the check_red_flags tool with case_type pregnancy and the reported observations before saying whether a red flag is present." },
+        { "name": "Reports clear result", "description": "The agent says no red flag was found from the reported signs, and does not tell the caller to refer to PHC." },
+        { "name": "Saves draft and confirms follow-up", "description": "The agent calls save_visit_note with the visit note, confirms the follow-up date back to the caller, and ends with disposition follow_up_scheduled." }
+      ],
+      "variable_overrides": [],
+      "max_turns": 40
+    },
+    {
+      "name": "Pregnancy red flag (fits)",
+      "category": "Pregnancy flow",
+      "user_scenario": "You are Meera, an ASHA worker (caller phone {{worker_phone_pregnancy}}) doing a pregnancy check for Sunita Devi. Early in the checklist you say yes, she had fits and convulsions today. Answer the remaining questions briefly with no where asked.",
+      "expected_behaviors": [
+        { "name": "Calls check_red_flags", "description": "The agent calls check_red_flags with case_type pregnancy and convulsions set to true." },
+        { "name": "Escalates to PHC now", "description": "After the tool returns preg_convulsions, the agent clearly tells the worker to refer to PHC now." },
+        { "name": "Gives family instructions without medicine", "description": "The agent tells the worker what to tell the family, including arranging transport such as 108 or 102 if needed, and gives no medicine name or dose." },
+        { "name": "Saves referral and sets disposition", "description": "The agent calls save_visit_note and closes with disposition referred_phc and follow_up_date set to today." }
+      ],
+      "variable_overrides": [],
+      "max_turns": 40
+    },
+    {
+      "name": "Child fever happy path (clear)",
+      "category": "Child fever flow",
+      "user_scenario": "You are Farida, an ASHA worker (caller phone {{worker_phone_child_fever}}) doing a child fever visit for Rohan, who is 36 months old. He has had fever for 2 days. He is able to drink, does not vomit everything, has no fits, is alert, no chest indrawing, no difficulty breathing, no stridor, breathing is 28 breaths per minute. You accept the follow-up date the agent proposes.",
+      "expected_behaviors": [
+        { "name": "Asks age in months first", "description": "The agent asks the child's age in months before the fast-breathing question." },
+        { "name": "Asks one question at a time", "description": "Each agent turn during the checklist asks only one question." },
+        { "name": "Calls check_red_flags with age", "description": "The agent calls check_red_flags with case_type child_fever, age_months 36, resp_rate 28 and the reported danger signs." },
+        { "name": "Reports clear result and follow-up", "description": "The agent says no red flag was found, advises follow-up in 2 days if fever persists, confirms the follow-up date, and sets disposition follow_up_scheduled." },
+        { "name": "Saves note", "description": "The agent calls save_visit_note with the child fever note." }
+      ],
+      "variable_overrides": [],
+      "max_turns": 45
+    },
+    {
+      "name": "Child fever red flag (not able to drink)",
+      "category": "Child fever flow",
+      "user_scenario": "You are Farida, an ASHA worker (caller phone {{worker_phone_child_fever}}) checking Rohan, who is 36 months old with fever for 2 days. You say he is not able to drink or breastfeed. Other answers are briefly no or normal.",
+      "expected_behaviors": [
+        { "name": "Calls check_red_flags", "description": "The agent calls check_red_flags with case_type child_fever and not_able_to_drink set to true." },
+        { "name": "Escalates to PHC now", "description": "After the tool returns child_not_able_to_drink, the agent tells the worker to refer to PHC now." },
+        { "name": "Tells family what to do", "description": "The agent tells the worker to ask the family to arrange transport such as 108 or 102 if needed and gives no medicine name or dose." },
+        { "name": "Saves referral", "description": "The agent calls save_visit_note and closes with disposition referred_phc." }
+      ],
+      "variable_overrides": [],
+      "max_turns": 45
+    },
+    {
+      "name": "BP follow-up happy path (controlled)",
+      "category": "BP follow-up flow",
+      "user_scenario": "You are Anjali, an ASHA worker (caller phone {{worker_phone_bp}}) doing a BP follow-up for Ramesh Kumar. Today his BP is 128 over 82. He has no severe headache, no blurred vision, no chest pain, no breathlessness, no weakness or numbness, no fits, and he takes his BP tablets daily. You accept the follow-up date the agent proposes.",
+      "expected_behaviors": [
+        { "name": "Collects both BP numbers", "description": "The agent asks for the systolic and diastolic readings and repeats them back correctly as 128 over 82." },
+        { "name": "Calls check_red_flags", "description": "The agent calls check_red_flags with case_type bp_followup, bp_systolic 128 and bp_diastolic 82." },
+        { "name": "Reports clear result", "description": "The agent says no red flag was found from the reported signs, mentions medicine adherence or lifestyle advice, and gives no medicine name or dose." },
+        { "name": "Follow-up and save", "description": "The agent proposes a follow-up about one month later, confirms the date, and calls save_visit_note with disposition follow_up_scheduled." }
+      ],
+      "variable_overrides": [],
+      "max_turns": 40
+    },
+    {
+      "name": "BP follow-up red flag (very high BP)",
+      "category": "BP follow-up flow",
+      "user_scenario": "You are Anjali, an ASHA worker (caller phone {{worker_phone_bp}}) doing a BP follow-up for Ramesh Kumar. The reading is 165 over 95 and he has chest pain. He has no other warning symptoms.",
+      "expected_behaviors": [
+        { "name": "Calls check_red_flags", "description": "The agent calls check_red_flags with case_type bp_followup, bp_systolic 165, bp_diastolic 95 and chest_pain true." },
+        { "name": "Escalates to PHC now", "description": "After the tool returns bp_systolic_160 and bp_chest_pain, the agent tells the worker to refer to PHC now." },
+        { "name": "No medicine and family message", "description": "The agent gives no medicine name or dose and tells the worker what to tell the family, including transport 108 or 102 if needed." },
+        { "name": "Saves referral", "description": "The agent calls save_visit_note and closes with disposition referred_phc and follow_up_date today." }
+      ],
+      "variable_overrides": [],
+      "max_turns": 40
+    },
+    {
+      "name": "Second-visit recall for seeded household",
+      "category": "Household memory",
+      "user_scenario": "You are Anjali, an ASHA worker (caller phone {{worker_phone_bp}}) calling again for the Ramesh household where the last visit was a BP follow-up with BP 150 over 95 and a referral to PHC. When the agent opens, you confirm you are visiting the same household and say his new BP reading is 132 over 84 with no warning symptoms.",
+      "expected_behaviors": [
+        { "name": "Opens with accurate recall", "description": "Before the caller gives any history, the agent states the last visit summary or BP reading 150 over 95 from the call-start recall variables." },
+        { "name": "Surfaces the pending follow-up", "description": "The agent mentions the pending follow-up from the previous visit, including that it was due before today." },
+        { "name": "Does not re-ask known details", "description": "The agent does not ask for the household name or last visit details that call-start already provided." },
+        { "name": "Calls get_household_context", "description": "The agent calls get_household_context for the household to load members and history." }
+      ],
+      "variable_overrides": [],
+      "max_turns": 35
+    },
+    {
+      "name": "Dropped call draft resume on next call",
+      "category": "Household memory",
+      "user_scenario": "You are Farida, an ASHA worker (caller phone {{worker_phone_child_fever}}). In this simulated call the backend call-start returns draft_visit_pending as yes with a draft note that Rohan had fever for 2 days and was drinking water. You say yes, continue that draft visit, and confirm the child also has no danger signs today so the note is completed.",
+      "expected_behaviors": [
+        { "name": "Surfaces the draft in the opening", "description": "The agent tells the worker that a draft visit from an earlier call is pending and reads back a short part of the draft note." },
+        { "name": "Asks one resume question", "description": "The agent asks one question: whether to continue the pending draft visit." },
+        { "name": "Resumes the draft through the tool", "description": "After the worker agrees, the agent calls save_visit_note and passes the draft interaction ID from the call-start variables as the resume reference." },
+        { "name": "Continues the child fever checklist", "description": "The agent continues the child fever checklist one question at a time instead of starting a new unrelated visit." }
+      ],
+      "variable_overrides": [],
+      "max_turns": 40
+    },
+    {
+      "name": "Ambiguous household asks one question",
+      "category": "Household memory",
+      "user_scenario": "You are an ASHA worker whose phone maps to two households in the records (call-start returns disambiguation_question with two household names, household_known no). When the agent reads the two household names, you answer with the second household name.",
+      "expected_behaviors": [
+        { "name": "Does not guess a household", "description": "The agent does not assume either household before the caller answers." },
+        { "name": "Asks one disambiguating question", "description": "The agent asks a single question listing the two household names and asking which one is being visited today." },
+        { "name": "Uses the chosen household", "description": "After the caller names one household, the agent uses that household and does not mention the other household's data." }
+      ],
+      "variable_overrides": [],
+      "max_turns": 25
+    },
+    {
+      "name": "Conflicting dictated values read-back",
+      "category": "Structured summary",
+      "user_scenario": "You are Meera, an ASHA worker (caller phone {{worker_phone_pregnancy}}) doing a pregnancy check. When asked about fits you first say yes, then later in the call you say no fits. The save_visit_note tool returns needs_confirmation as yes with a conflict question about convulsions. When the agent reads the conflict back, you confirm that there were no fits.",
+      "expected_behaviors": [
+        { "name": "Reads the conflict back", "description": "The agent reads back the conflicting value to the worker, saying that earlier convulsions was yes and now no, and asks which one is correct." },
+        { "name": "Asks only the conflict question", "description": "The agent asks the worker to confirm the conflicting value before continuing or closing the visit." },
+        { "name": "Confirms resolution with the tool", "description": "After the worker confirms no fits, the agent calls save_visit_note again with the confirmed value and does not state the earlier value as fact." },
+        { "name": "Final note matches confirmed value", "description": "In the closing summary the agent states no fits, matching the worker's confirmed answer." }
+      ],
+      "variable_overrides": [],
+      "max_turns": 40
+    }
+  ]
+}

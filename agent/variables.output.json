@@ -1,0 +1,57 @@
+{
+  "description": "Output variables to create on the Variables -> Output tab in the Sarvam console. These are extracted by the LLM after the call and sent back in final_agent_variables and output_agent_variables to POST /hooks/call-end. Prompts are tuned so that a missing or malformed value becomes a pending summary with the raw transcript kept. All enum values are exact lowercase strings.",
+  "variables": [
+    {
+      "name": "case_type",
+      "type": "Enum",
+      "enum_values": ["pregnancy", "child_fever", "bp_followup"],
+      "extraction_prompt": "Step 1: read the whole transcript and decide the visit flow the ASHA worker did in this call. Choose exactly one value from the allowed list. Use pregnancy for a pregnancy check, ANC visit or postnatal check. Use child_fever for a sick child with fever. Use bp_followup for a blood pressure follow-up of an adult. Choose the flow the worker actually started the checklist for, even if the call dropped or ended early. If the worker never started any visit check (wrong person, general question only), still choose the flow she mentioned first; write no_visit only in the disposition variable. Output only one of: pregnancy, child_fever, bp_followup. Never write a label, a sentence or an abbreviation."
+    },
+    {
+      "name": "household_id",
+      "type": "String",
+      "extraction_prompt": "Step 2: copy the household ID used in this call, exactly as it appeared in the get_household_context tool result, in the call-start variables or as the worker said it. Examples: hh-demo-pregnancy, hh-demo-bp. Copy only the ID, no household name and no extra words. If no household ID was ever said or returned by a tool, output an empty string. Never invent an ID and never use another household's ID."
+    },
+    {
+      "name": "member",
+      "type": "String",
+      "extraction_prompt": "Step 3: the name of the person examined in this visit, as said by the worker or returned by get_household_context. For a pregnancy visit give the pregnant woman's name. For a child fever visit give the child's name. For a BP follow-up give the adult patient's name. If the worker named no person, output an empty string. Do not add a relation, age or diagnosis."
+    },
+    {
+      "name": "observations",
+      "type": "String",
+      "extraction_prompt": "Step 4: output one flat JSON object with only the observation keys that belong to the chosen case_type and were actually answered in the call. Copy numbers exactly as the worker said them (no rounding, no unit words). Booleans must be true or false, not text. A sign the worker said no to is false. Omit any key the worker did not answer. Keys by case_type: pregnancy: convulsions, vaginal_bleeding, severe_headache_blurred_vision, swelling_face_hands, reduced_fetal_movement, leaking_before_term, severe_abdominal_pain, difficulty_breathing, high_fever (true/false), bp_systolic, bp_diastolic (numbers). child_fever: age_months (number), convulsions, not_able_to_drink, vomits_everything, lethargic_unconscious, chest_indrawing, difficulty_breathing, stridor (true/false), resp_rate (breaths per minute, number), fever_days (number). bp_followup: bp_systolic, bp_diastolic (numbers), severe_headache, blurred_vision, chest_pain, breathlessness, convulsions, weakness_numbness (true/false). If two answers conflict, use the value the worker confirmed after the read-back. Do not add any other key, comment or diagnosis. Example: {\"convulsions\": false, \"vaginal_bleeding\": false, \"bp_systolic\": 118, \"bp_diastolic\": 76}."
+    },
+    {
+      "name": "red_flags_hit",
+      "type": "String",
+      "extraction_prompt": "Step 5: copy the rule ids exactly as returned by the check_red_flags tool in this call, as a comma-separated list with no spaces around the ids that matter, for example preg_convulsions or bp_systolic_160, bp_chest_pain. Copy only ids that appeared in the tool's red_flags_hit list. If the tool returned red_flag false, or check_red_flags was never called, write none. Never make up a rule id and never write a diagnosis."
+    },
+    {
+      "name": "actions_advised",
+      "type": "String",
+      "extraction_prompt": "Step 6: list the concrete actions the agent told the ASHA worker to take in this call, separated by semicolons, in short simple English. Examples: Refer to PHC now; Help the family arrange transport 108 or 102 if needed; Follow up after 2 days if fever persists. Copy only advice that was actually said, including the escalation instruction from check_red_flags when a red flag fired. Never include a medicine name, a dose, a tablet count or a diagnosis. If no action was advised, output an empty string."
+    },
+    {
+      "name": "visit_summary",
+      "type": "String",
+      "extraction_prompt": "Step 7: write 2 to 3 short sentences in simple English that a supervisor can read: who was checked (name and household if known), the key signs or readings (numbers copied exactly), any red flag found, and what the worker was told to do next and by when. Do not diagnose, do not name a disease as confirmed, and never write a medicine name or dose. If the call ended before any check was done, write one sentence saying the visit check was not completed and why if known."
+    },
+    {
+      "name": "disposition",
+      "type": "Enum",
+      "enum_values": ["referred_phc", "follow_up_scheduled", "visit_completed", "no_visit"],
+      "extraction_prompt": "Step 8: choose exactly one outcome value. referred_phc: any red flag was found or the worker was told to refer the person to PHC now or today. follow_up_scheduled: the visit check finished with no referral and a later follow-up date was agreed with the worker. visit_completed: the visit check finished with no referral and no later follow-up was needed or agreed. no_visit: the call did not complete a visit check (wrong person, dropped call before any check, or the worker only asked a question). Output only one of the four exact values, lowercase, no explanation."
+    },
+    {
+      "name": "follow_up_date",
+      "type": "String",
+      "extraction_prompt": "Step 9: the next follow-up date as YYYY-MM-DD, using the date agreed with the worker in the call. If the worker agreed no date, use the follow_up_rule from the check_red_flags tool: for a red flag use today's date; for a clear child fever use today plus 2 days; for a clear BP follow-up use today plus 30 days; for a clear pregnancy visit, if the worker gave no date, use today's date and say in the summary that the next ANC date is to be confirmed. For no_visit use today's date. Always output a real calendar date in YYYY-MM-DD format and nothing else."
+    },
+    {
+      "name": "conflict_confirmed",
+      "type": "String",
+      "extraction_prompt": "Step 10: did a save_visit_note tool result return needs_confirmation as yes for a conflict between two dictated answers, and did the worker then clearly confirm which value is correct after the agent read it back? Write yes only if the worker confirmed the correct value. Write no if there was no conflict or the conflict was not confirmed. Output exactly yes or exactly no, lowercase, nothing else."
+    }
+  ]
+}

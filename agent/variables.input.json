@@ -1,0 +1,24 @@
+{
+  "description": "Input variables to create on the Variables -> Input tab in the Sarvam console. All are populated by the on-start hook response (POST /hooks/call-start) with the same field names. Defaults are used if the hook fails. Keep the 'send to LLM' toggle ON for recall variables.",
+  "variables": [
+    { "name": "worker_known", "default": "no", "description": "yes if the caller phone number matches a registered ASHA worker, else no." },
+    { "name": "worker_name", "default": "", "description": "Name of the ASHA worker if known." },
+    { "name": "worker_phone", "default": "", "description": "Caller phone number in E.164 format if known." },
+    { "name": "worker_household_count", "default": "0", "description": "How many households are assigned to this worker." },
+    { "name": "household_known", "default": "no", "description": "yes if the household for this call is known, else no." },
+    { "name": "household_id", "default": "", "description": "Household ID, for example hh-demo-pregnancy." },
+    { "name": "household_name", "default": "", "description": "Household display name." },
+    { "name": "household_case_type", "default": "", "description": "Main visit flow for the household: pregnancy, child_fever or bp_followup." },
+    { "name": "household_address", "default": "", "description": "Household address if known." },
+    { "name": "last_visit_date", "default": "", "description": "Start datetime (ISO 8601) of the last completed visit." },
+    { "name": "last_visit_summary", "default": "", "description": "Summary of the last completed visit, or empty if none." },
+    { "name": "last_visit_key_facts", "default": "", "description": "One-line key facts from the last completed visit: date, summary, red flags hit, disposition and follow-up date. Use this to open a second visit with accurate recall." },
+    { "name": "pending_follow_ups", "default": "none", "description": "Pending follow-ups as 'due_date: reason; ...' or 'none'." },
+    { "name": "disambiguation_question", "default": "", "description": "If a worker phone maps to more than one household, one question listing the household names. Empty when there is no ambiguity. The agent asks exactly this one question and never guesses." },
+    { "name": "draft_visit_pending", "default": "no", "description": "yes if a draft visit from an earlier dropped call exists and can be resumed on this call." },
+    { "name": "draft_interaction_id", "default": "", "description": "Interaction ID of the pending draft visit. Pass this as resume_draft_interaction_id to save_visit_note when the worker agrees to continue the draft." },
+    { "name": "draft_notes_summary", "default": "", "description": "Short text of the pending draft notes to read back to the worker." },
+    { "name": "draft_saved_at", "default": "", "description": "ISO time when the pending draft was last saved." },
+    { "name": "recall_context", "default": "Caller is not registered yet. Greet the caller, ask her name and the household she is visiting today. Do not assume any household details.", "description": "One-paragraph speakable recall context built by the backend." }
+  ]
+}

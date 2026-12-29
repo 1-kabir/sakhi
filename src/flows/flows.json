@@ -1,0 +1,181 @@
+{
+  "version": "2026-12-27",
+  "disclaimer": "Guidance only for trained health workers. Not a diagnosis. Never give medicine names or doses.",
+  "transport_note": "For an emergency, help the family call 108 or 102 for an ambulance. [S8]",
+  "flows": {
+    "pregnancy": {
+      "label": "Pregnancy danger signs (ANC / postnatal)",
+      "aliases": ["pregnancy", "anc", "prenatal", "maternal", "pregnancy_check"],
+      "sources": ["S3", "S4", "S8"],
+      "checklist_intro": "Ask one question at a time. Ask danger-sign questions first, then take any BP reading.",
+      "checklist": [
+        { "id": "preg_q_convulsions", "observation": "convulsions", "type": "yes_no", "question": "Does she have any fits or convulsions?", "sources": ["S3"] },
+        { "id": "preg_q_vaginal_bleeding", "observation": "vaginal_bleeding", "type": "yes_no", "question": "Does she have any vaginal bleeding?", "sources": ["S3"] },
+        { "id": "preg_q_severe_headache_blurred_vision", "observation": "severe_headache_blurred_vision", "type": "yes_no", "question": "Does she have a severe headache or blurred vision?", "sources": ["S3"] },
+        { "id": "preg_q_swelling_face_hands", "observation": "swelling_face_hands", "type": "yes_no", "question": "Is there swelling of the face, hands or legs?", "sources": ["S3"] },
+        { "id": "preg_q_reduced_fetal_movement", "observation": "reduced_fetal_movement", "type": "yes_no", "question": "Is the baby moving less than usual, or not moving?", "sources": ["S3"] },
+        { "id": "preg_q_leaking_before_term", "observation": "leaking_before_term", "type": "yes_no", "question": "Is there any leaking of water before 9 months of pregnancy?", "sources": ["S3"] },
+        { "id": "preg_q_severe_abdominal_pain", "observation": "severe_abdominal_pain", "type": "yes_no", "question": "Does she have severe or continuous abdominal pain?", "sources": ["S3"] },
+        { "id": "preg_q_difficulty_breathing", "observation": "difficulty_breathing", "type": "yes_no", "question": "Does she have difficulty in breathing?", "sources": ["S3"] },
+        { "id": "preg_q_high_fever", "observation": "high_fever", "type": "yes_no", "question": "Does she have any high fever?", "sources": ["S3"] },
+        { "id": "preg_q_bp_systolic", "observation": "bp_systolic", "type": "number", "question": "If a BP reading was taken, what is the systolic number?", "sources": ["S4"] },
+        { "id": "preg_q_bp_diastolic", "observation": "bp_diastolic", "type": "number", "question": "What is the diastolic number?", "sources": ["S4"] }
+      ],
+      "escalation": {
+        "urgent": {
+          "refer_to_phc": "Refer to PHC now. Do not wait.",
+          "what_to_tell_family": [
+            "Tell the family that this danger sign needs a check at the PHC now.",
+            "Ask the family to arrange transport. Call 108 or 102 for an ambulance if needed.",
+            "Tell the family to carry the MCP card and any health records.",
+            "Tell the family not to give any medicine or dose on the way."
+          ],
+          "sources": ["S3", "S8"]
+        },
+        "refer": {
+          "refer_to_phc": "Refer to PHC today.",
+          "what_to_tell_family": [
+            "Tell the family that this sign needs a check at the PHC today.",
+            "Ask the family to arrange transport. Call 108 or 102 for an ambulance if needed.",
+            "Tell the family to carry the MCP card and any health records.",
+            "Tell the family not to give any medicine or dose on the way."
+          ],
+          "sources": ["S3", "S4", "S8"]
+        }
+      },
+      "follow_up_rules": [
+        {
+          "id": "pregnancy_red_flag_refer",
+          "when": { "red_flag": true },
+          "days": 0,
+          "due": "today",
+          "interval_text": "Refer to PHC the same day. Follow up after the PHC visit.",
+          "sources": ["S3", "S8"]
+        },
+        {
+          "id": "pregnancy_clear_next_anc",
+          "when": { "red_flag": false },
+          "days": null,
+          "due": "worker_confirmed",
+          "interval_text": "Next ANC visit per NHM schedule: 1st within 12 weeks, 2nd 14 to 26 weeks, 3rd 28 to 36 weeks, 4th 36 weeks to term. Confirm the date with the worker.",
+          "sources": ["S3"]
+        }
+      ]
+    },
+    "child_fever": {
+      "label": "Child fever and general danger signs",
+      "aliases": ["child_fever", "child", "fever", "paediatric", "pediatric", "child_illness"],
+      "sources": ["S5", "S6", "S7", "S8"],
+      "checklist_intro": "First ask the child's age in months. Then ask one question at a time, danger signs first.",
+      "checklist": [
+        { "id": "child_q_age_months", "observation": "age_months", "type": "number", "ask_first": true, "question": "How old is the child in months?", "sources": ["S6"] },
+        { "id": "child_q_not_able_to_drink", "observation": "not_able_to_drink", "type": "yes_no", "question": "Is the child able to drink or breastfeed?", "sources": ["S5", "S6"] },
+        { "id": "child_q_vomits_everything", "observation": "vomits_everything", "type": "yes_no", "question": "Does the child vomit everything?", "sources": ["S5", "S6"] },
+        { "id": "child_q_convulsions", "observation": "convulsions", "type": "yes_no", "question": "Does the child have any fits or convulsions?", "sources": ["S5", "S6"] },
+        { "id": "child_q_lethargic_unconscious", "observation": "lethargic_unconscious", "type": "yes_no", "question": "Is the child lethargic or unconscious?", "sources": ["S5", "S6"] },
+        { "id": "child_q_chest_indrawing", "observation": "chest_indrawing", "type": "yes_no", "question": "Is there chest indrawing?", "sources": ["S6"] },
+        { "id": "child_q_difficulty_breathing", "observation": "difficulty_breathing", "type": "yes_no", "question": "Does the child have difficulty in breathing?", "sources": ["S6", "S7"] },
+        { "id": "child_q_stridor", "observation": "stridor", "type": "yes_no", "question": "Is there noisy breathing at rest (stridor)?", "sources": ["S6"] },
+        { "id": "child_q_resp_rate", "observation": "resp_rate", "type": "number", "question": "Count the breaths for one minute. How many breaths per minute?", "sources": ["S6", "S7"] },
+        { "id": "child_q_fever_days", "observation": "fever_days", "type": "number", "question": "How many days has the fever lasted?", "sources": ["S7", "S6"] }
+      ],
+      "escalation": {
+        "urgent": {
+          "refer_to_phc": "Refer to PHC now. Do not wait.",
+          "what_to_tell_family": [
+            "Tell the family that this danger sign needs a check at the PHC or nearest hospital now.",
+            "Ask the family to arrange transport. Call 108 or 102 for an ambulance if needed.",
+            "Tell the family to carry the child's health card and any records.",
+            "Tell the family to keep offering fluids while travelling if the child can drink, and not to give any medicine or dose."
+          ],
+          "sources": ["S5", "S6", "S8"]
+        },
+        "refer": {
+          "refer_to_phc": "Refer to PHC today.",
+          "what_to_tell_family": [
+            "Tell the family that the fever needs a check at the PHC today.",
+            "Ask the family to arrange transport. Call 108 or 102 for an ambulance if needed.",
+            "Tell the family to return sooner if any danger sign appears.",
+            "Tell the family not to give any medicine or dose on their own."
+          ],
+          "sources": ["S7", "S8"]
+        }
+      },
+      "follow_up_rules": [
+        {
+          "id": "child_fever_red_flag_refer",
+          "when": { "red_flag": true },
+          "days": 0,
+          "due": "today",
+          "interval_text": "Refer to PHC the same day. Follow up after the PHC visit.",
+          "sources": ["S5", "S6", "S8"]
+        },
+        {
+          "id": "child_fever_clear_2_days",
+          "when": { "red_flag": false },
+          "days": 2,
+          "due": "in_2_days",
+          "interval_text": "Advise the mother to return for follow-up after 2 days if fever persists. Refer if fever lasts more than 7 days. [S6]",
+          "sources": ["S6"]
+        }
+      ]
+    },
+    "bp_followup": {
+      "label": "Blood pressure follow-up (hypertension)",
+      "aliases": ["bp_followup", "bp", "blood_pressure", "hypertension", "bp_check"],
+      "sources": ["S4", "S8", "S9", "S10"],
+      "checklist_intro": "Ask one question at a time. Take both BP numbers first, then ask warning symptoms.",
+      "checklist": [
+        { "id": "bp_q_systolic", "observation": "bp_systolic", "type": "number", "ask_first": true, "question": "What is the systolic reading?", "sources": ["S4"] },
+        { "id": "bp_q_diastolic", "observation": "bp_diastolic", "type": "number", "ask_first": true, "question": "What is the diastolic reading?", "sources": ["S4"] },
+        { "id": "bp_q_severe_headache", "observation": "severe_headache", "type": "yes_no", "question": "Does he or she have any severe headache?", "sources": ["S4", "S10"] },
+        { "id": "bp_q_blurred_vision", "observation": "blurred_vision", "type": "yes_no", "question": "Any blurred vision?", "sources": ["S4", "S10"] },
+        { "id": "bp_q_chest_pain", "observation": "chest_pain", "type": "yes_no", "question": "Any chest pain?", "sources": ["S4", "S10"] },
+        { "id": "bp_q_breathlessness", "observation": "breathlessness", "type": "yes_no", "question": "Any breathlessness?", "sources": ["S4", "S10"] },
+        { "id": "bp_q_weakness_numbness", "observation": "weakness_numbness", "type": "yes_no", "question": "Any weakness or numbness of face, arm or leg?", "sources": ["S4", "S10"] },
+        { "id": "bp_q_convulsions", "observation": "convulsions", "type": "yes_no", "question": "Any fits or convulsions?", "sources": ["S4", "S10"] },
+        { "id": "bp_q_taking_medicines_daily", "observation": "taking_medicines_daily", "type": "yes_no", "red_flag_key": false, "question": "Is the person taking the BP tablets daily?", "sources": ["S10"] }
+      ],
+      "escalation": {
+        "urgent": {
+          "refer_to_phc": "Refer to PHC now. Do not wait.",
+          "what_to_tell_family": [
+            "Tell the family that this BP reading or warning symptom needs a check at the PHC now.",
+            "Ask the family to arrange transport. Call 108 or 102 for an ambulance if needed.",
+            "Tell the family to carry the patient's health records and medicine list.",
+            "Tell the family not to give any medicine or dose on the way."
+          ],
+          "sources": ["S4", "S8", "S9", "S10"]
+        },
+        "refer": {
+          "refer_to_phc": "Refer to PHC today.",
+          "what_to_tell_family": [
+            "Tell the family that this BP reading needs a check at the PHC today.",
+            "Ask the family to arrange transport. Call 108 or 102 for an ambulance if needed.",
+            "Tell the family to return sooner if a warning symptom appears.",
+            "Tell the family not to give any medicine or dose on their own, and not to change or stop any medicine without the PHC doctor."
+          ],
+          "sources": ["S4", "S9", "S10"]
+        }
+      },
+      "follow_up_rules": [
+        {
+          "id": "bp_followup_red_flag_refer",
+          "when": { "red_flag": true },
+          "days": 0,
+          "due": "today",
+          "interval_text": "Refer to PHC the same day. Follow up after the PHC visit.",
+          "sources": ["S4", "S9", "S10", "S8"]
+        },
+        {
+          "id": "bp_followup_clear_monthly",
+          "when": { "red_flag": false },
+          "days": 30,
+          "due": "in_30_days",
+          "interval_text": "Follow-up every month for patients on hypertension medication. Reinforce medicine adherence and lifestyle advice. [S9][S10]",
+          "sources": ["S9", "S10"]
+        }
+      ]
+    }
+  }
+}

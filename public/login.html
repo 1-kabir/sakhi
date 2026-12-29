@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light only">
+  <meta name="theme-color" content="#ffffff">
+  <title>Sakhi · Supervisor sign in</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/login.css">
+</head>
+<body class="login-body">
+  <main class="login-shell">
+    <section class="login-story on-dark" aria-label="About the supervisor dashboard">
+      <a class="story-brand" href="/" aria-label="Sakhi home">
+        <span class="brand-mark" aria-hidden="true">स</span>
+        <span class="story-brand-name">Sakhi</span>
+        <span class="story-brand-hi hindi" aria-hidden="true">सखी</span>
+      </a>
+      <div class="story-mid">
+        <div class="story-kicker mono">Supervisor desk · ANM / PHC</div>
+        <h1 class="story-title">The visit ends.<br>The record is already on your desk.</h1>
+        <p class="story-text">Follow-ups due, red-flag referrals, household memory and Sakhi call transcripts — one live view for the supervisor of 20 to 25 ASHA workers.</p>
+      </div>
+      <div class="story-foot">
+        <div class="story-points">
+          <div><span class="pt-num mono">01</span><span>Red-flag referrals at the top, marked in red.</span></div>
+          <div><span class="pt-num mono">02</span><span>Follow-ups due, sorted by due date.</span></div>
+          <div><span class="pt-num mono">03</span><span>Every call's summary, transcript and household history.</span></div>
+        </div>
+        <p class="story-disclaimer">Decision support only. Not a medical device. Sakhi gives guidance and referral prompts, never a diagnosis or a dose.</p>
+      </div>
+    </section>
+
+    <section class="login-panel" aria-label="Sign in">
+      <div class="login-card page-enter">
+        <div class="eyebrow">Supervisor access</div>
+        <h2 class="login-title">Sign in to Sakhi</h2>
+        <p class="login-sub">Enter your name and password to open the supervisor dashboard.</p>
+
+        <form class="login-form" id="login-form" novalidate>
+          <div class="field">
+            <label for="login-name">Your name</label>
+            <input id="login-name" name="name" type="text" autocomplete="name" placeholder="e.g. Priya Sharma" maxlength="60">
+          </div>
+          <div class="field">
+            <label for="login-role">Role <span class="optional">optional</span></label>
+            <select id="login-role" name="role">
+              <option value="ANM supervisor">ANM supervisor</option>
+              <option value="PHC supervisor">PHC supervisor</option>
+              <option value="ASHA facilitator">ASHA facilitator</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Any password">
+          </div>
+          <div class="login-hint">
+            <span aria-hidden="true">i</span>
+            <p>This sign-in accepts any name and password. It does not check a user account.</p>
+          </div>
+          <button class="btn btn-green login-submit" type="submit">
+            Enter dashboard
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </form>
+
+        <div class="login-links">
+          <a href="/" class="inline-link">← Back to the Sakhi home page</a>
+        </div>
+      </div>
+      <footer class="login-foot">Decision support only. Not a medical device.</footer>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var form = document.getElementById('login-form');
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var name = document.getElementById('login-name').value.trim() || 'Supervisor';
+        var role = document.getElementById('login-role').value;
+        try {
+          localStorage.setItem('sakhi.supervisor', JSON.stringify({ name: name, role: role }));
+        } catch (e) {}
+        window.location.assign('/dashboard/');
+      });
+    })();
+  </script>
+</body>
+</html>
